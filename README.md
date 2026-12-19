@@ -6,6 +6,8 @@
   <a href="#english">English</a>
 </p>
 
+[Licencia MIT](./LICENSE) · Código abierto
+
 **Diseña temas de teclado, previsualiza colores y transparencias y exporta tus diseños desde el navegador.** Proyecto independiente y gratuito de Jael · WrBycker.
 
 ## Inicio rápido
