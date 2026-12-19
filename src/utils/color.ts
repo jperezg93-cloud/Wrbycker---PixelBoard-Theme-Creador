@@ -44,6 +44,19 @@ export function tokenToARGB(token: ColorToken): string {
   return `#${aa}${hex6}`;
 }
 
+/**
+ * Formats a ColorToken for Gboard / PixelBoard Rboard v3 stylesheets:
+ * literal #RRGGBB when opaque (100%) and #AARRGGBB when translucent (<100%).
+ */
+export function tokenToGboardHex(token: ColorToken): string {
+  const hex6 = normalizeHex6(token.hex, '#000000');
+  if (clamp(Math.round(token.alpha), 0, 100) >= 100) {
+    return hex6;
+  }
+  const aa = alphaPercentToHex(token.alpha);
+  return `#${aa}${hex6.slice(1)}`;
+}
+
 export function argbToToken(argb: string): ColorToken | null {
   const cleaned = argb.trim().replace(/^#/, '').toUpperCase();
   if (/^[0-9A-F]{8}$/.test(cleaned)) {

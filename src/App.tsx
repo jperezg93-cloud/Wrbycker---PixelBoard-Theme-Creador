@@ -25,6 +25,7 @@ import {
   SavedTheme,
   ThemeColors,
   ThemeConfig,
+  ThemeFileKey,
   ThemePreset,
 } from './types/theme';
 import {
@@ -35,9 +36,12 @@ import {
   auditRboardTheme,
   buildCollectionPackBlob,
   buildThemeZipBlob,
-  generateBordersCss,
+  GeneratedThemeFiles,
   generateMetadataJson,
-  generateStyleSheetCss,
+  generateRoundedKeysPatchCss,
+  generateStyleSheetMd2BorderCss,
+  generateStyleSheetMd2Css,
+  generateVariablesCss,
   importThemeFromZip,
   sanitizeFileName,
   triggerDownload,
@@ -115,7 +119,7 @@ export default function App() {
     message: string;
     tone: 'ok' | 'err';
   } | null>(null);
-  const [previewIdSeed] = useState(() => `custom_pb_${Date.now()}`);
+  const [previewIdSeed] = useState(() => `patcher_${Date.now()}`);
 
   const showToast = (message: string, tone: 'ok' | 'err' = 'ok') => {
     setToast({ message, tone });
@@ -157,22 +161,46 @@ export default function App() {
     () => generateMetadataJson(config, previewIdSeed),
     [config, previewIdSeed]
   );
-  const generatedStyleSheet = useMemo(
-    () => generateStyleSheetCss(config),
+  const generatedVariables = useMemo(
+    () => generateVariablesCss(config),
     [config]
   );
-  const generatedBorders = useMemo(
-    () => generateBordersCss(config),
+  const generatedStyleSheetMd2 = useMemo(
+    () => generateStyleSheetMd2Css(config),
+    [config]
+  );
+  const generatedStyleSheetMd2Border = useMemo(
+    () => generateStyleSheetMd2BorderCss(config),
+    [config]
+  );
+  const generatedRoundedKeysPatch = useMemo(
+    () => generateRoundedKeysPatchCss(config),
     [config]
   );
 
-  const metadataText = overrides.metadata ?? generatedMetadata;
-  const styleSheetText = overrides.styleSheet ?? generatedStyleSheet;
-  const bordersText = overrides.borders ?? generatedBorders;
+  const generatedFiles: GeneratedThemeFiles = useMemo(
+    () => ({
+      metadata: overrides.metadata ?? generatedMetadata,
+      variables: overrides.variables ?? generatedVariables,
+      styleSheetMd2: overrides.styleSheetMd2 ?? generatedStyleSheetMd2,
+      styleSheetMd2Border:
+        overrides.styleSheetMd2Border ?? generatedStyleSheetMd2Border,
+      roundedKeysPatch:
+        overrides.roundedKeysPatch ?? generatedRoundedKeysPatch,
+    }),
+    [
+      overrides,
+      generatedMetadata,
+      generatedVariables,
+      generatedStyleSheetMd2,
+      generatedStyleSheetMd2Border,
+      generatedRoundedKeysPatch,
+    ]
+  );
 
   const auditChecks = useMemo(
-    () => auditRboardTheme(config, metadataText, styleSheetText, bordersText),
-    [config, metadataText, styleSheetText, bordersText]
+    () => auditRboardTheme(config, generatedFiles),
+    [config, generatedFiles]
   );
 
   const failCount = auditChecks.filter((c) => c.status === 'fail').length;
@@ -301,14 +329,18 @@ export default function App() {
   };
 
   const handleSaveToCollection = () => {
+    const hasManualOverrides = Boolean(
+      overrides.metadata ||
+        overrides.variables ||
+        overrides.styleSheetMd2 ||
+        overrides.styleSheetMd2Border ||
+        overrides.roundedKeysPatch
+    );
     const entry: SavedTheme = {
       uid: `saved_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       savedAt: Date.now(),
       config: structuredClone(config),
-      manualOverrides:
-        overrides.metadata || overrides.styleSheet || overrides.borders
-          ? { ...overrides }
-          : undefined,
+      manualOverrides: hasManualOverrides ? { ...overrides } : undefined,
     };
     setCollection((prev) => [entry, ...prev]);
     showToast(`«${config.name}» guardado en tu colección`);
@@ -356,17 +388,14 @@ export default function App() {
     }
   };
 
-  const handleEditCode = (
-    file: 'metadata' | 'styleSheet' | 'borders',
-    nextValue: string
-  ) => {
+  const handleEditCode = (file: ThemeFileKey, nextValue: string) => {
     setOverrides((prev) => ({
       ...prev,
       [file]: nextValue,
     }));
   };
 
-  const handleResetCodeFile = (file: 'metadata' | 'styleSheet' | 'borders') => {
+  const handleResetCodeFile = (file: ThemeFileKey) => {
     setOverrides((prev) => {
       const copy = { ...prev };
       delete copy[file];
@@ -556,10 +585,9 @@ export default function App() {
 
             {rightTab === 'code' && (
               <LiveCodeEditor
-                metadataText={metadataText}
-                styleSheetText={styleSheetText}
-                bordersText={bordersText}
+                files={generatedFiles}
                 overrides={overrides}
+                includeRoundedPatch={config.exportCornerRadius !== false}
                 hasTexture={config.texture.enabled}
                 texturePreviewUrl={texturePreviewUrl}
                 onEditFile={handleEditCode}

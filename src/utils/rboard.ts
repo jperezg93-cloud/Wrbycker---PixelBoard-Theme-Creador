@@ -14,51 +14,52 @@ import {
   getReadableOnColor,
   hexToRgb,
   makeToken,
-  tokenToARGB,
+  tokenToGboardHex,
 } from './color';
 import { generateBgTextureBlob } from './texture';
 
-export const MANDATORY_SELECTORS = [
-  '.background',
-  '.keyboard-base-area',
+export const MANDATORY_MD2_SELECTORS = [
   '.keyboard-body-area',
+  '.keyboard-base-area',
+  '.keyboard-header-area',
   '.candidates-area',
-  '.header-area',
-  '.strip-area',
-  '.key',
-  '.key:pressed',
-  '.key.spacebar',
-  '.key.spacebar:pressed',
-  '.key.dark',
-  '.key.dark:pressed',
-  '.key.action',
+  '.navbar',
+  '.keytop',
+  '.keytop:pressed',
+  '.keytop.dark',
+  '.keytop.dark:pressed',
+  '.keytop.for-space-bar',
+  '.keytop.for-space-bar:pressed',
+  '.keytop.for-action-key',
+  '.keytop.for-action-key:pressed',
+  '.space_bar',
+  '.label',
+  '.label.secondary',
+  '.icon',
+  '.icon.for-action-key',
   '.popup',
+  '.popup_v2',
   '.popup-item',
   '.popup-item:pressed',
-  '.emoji-picker',
-  '.clipboard-area',
-  '.label',
-  '.icon',
-  '.label.secondary',
-  '.divider',
+  '.track.for-gesture',
 ] as const;
 
-export const ENHANCED_PIXELBOARD_SELECTORS = [
-  '.key.action:pressed',
-  '.icon.action',
-  '.label.action',
-  '.label.spacebar',
-  '.gesture-overlay',
-  '.header-tab:selected',
-  '.emoji-category:selected',
-  '.background.for-preview',
+export const ENHANCED_MD2_SELECTORS = [
+  '.keyboard-body-area.for-preview',
+  '.keytop.pill-shaped > .keytop.for-action-key',
+  '.keytop.pill-shaped > .icon.for-action-key',
+  '.keytop.pill-shaped > .keytop.for-space-bar',
+  '.background-icon.for-action-key',
+  '.keyboard-footer-area',
+  '.keyboard-clipboard-item',
+  '.access-points-panel',
 ] as const;
 
 export const COLOR_FIELDS_META: ColorFieldMeta[] = [
   {
     key: 'color_base_bg',
     label: 'Fondo general del teclado',
-    hint: 'Base principal detrás de las filas',
+    hint: 'Base principal detras de las filas',
     group: 'Superficies',
   },
   {
@@ -82,7 +83,7 @@ export const COLOR_FIELDS_META: ColorFieldMeta[] = [
   {
     key: 'color_key_bg',
     label: 'Teclas normales',
-    hint: 'Letras, números y barra espaciadora',
+    hint: 'Letras, numeros y barra espaciadora',
     group: 'Teclas',
   },
   {
@@ -93,48 +94,78 @@ export const COLOR_FIELDS_META: ColorFieldMeta[] = [
   },
   {
     key: 'color_key_action',
-    label: 'Teclas de función',
+    label: 'Teclas de funcion',
     hint: 'Shift, Borrar, ?123 y controles',
     group: 'Teclas',
   },
   {
     key: 'color_accent',
     label: 'Tecla Enter / Acento principal',
-    hint: 'Botón de acción y énfasis visual',
+    hint: 'Boton de accion y enfasis visual',
     group: 'Teclas',
   },
   {
     key: 'color_text',
     label: 'Texto e iconos principales',
-    hint: 'Etiquetas primarias y símbolos',
+    hint: 'Etiquetas primarias y simbolos',
     group: 'Tipografía y Bordes',
   },
   {
     key: 'color_text_sec',
     label: 'Caracteres secundarios / hints',
-    hint: 'Sub-etiquetas numéricas y divisores',
+    hint: 'Sub-etiquetas numericas y divisores',
     group: 'Tipografía y Bordes',
   },
   {
     key: 'color_border',
     label: 'Color de bordes',
-    hint: 'Aplicado mediante borders.css',
+    hint: 'Aplicado mediante edge_color en style_sheet_md2_border.css',
     group: 'Tipografía y Bordes',
   },
 ];
+
+export interface GeneratedThemeFiles {
+  metadata: string;
+  variables: string;
+  styleSheetMd2: string;
+  styleSheetMd2Border: string;
+  roundedKeysPatch: string;
+}
+
+export function normalizeLf(input: string): string {
+  return input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+}
+
+function toUtf8BytesNoBom(text: string): Uint8Array {
+  return new TextEncoder().encode(normalizeLf(text));
+}
+
+export function getCornerRadiusNum(shape: KeyShape): number {
+  if (shape === 'rectangular') return 2;
+  if (shape === 'expressive') return 15;
+  return 8;
+}
 
 export function getCornerRadiusDp(shape: KeyShape): {
   key: string;
   action: string;
   popup: string;
 } {
+  const num = getCornerRadiusNum(shape);
   if (shape === 'rectangular') {
-    return { key: '2dp', action: '2dp', popup: '3dp' };
+    return { key: String(num), action: '2', popup: '3' };
   }
   if (shape === 'expressive') {
-    return { key: '14dp', action: '22dp', popup: '14dp' };
+    return { key: String(num), action: '15', popup: '15' };
   }
-  return { key: '8dp', action: '10dp', popup: '10dp' };
+  return { key: String(num), action: '8', popup: '8' };
+}
+
+function parseEdgeWidthNum(config: ThemeConfig): number {
+  if (config.colors.color_border.alpha <= 0) return 0;
+  const parsed = parseFloat(config.borderWidth);
+  if (Number.isNaN(parsed) || parsed < 0) return 0;
+  return parsed;
 }
 
 export function sanitizeFileName(name: string): string {
@@ -149,40 +180,18 @@ export function sanitizeFileName(name: string): string {
 
 export function generateThemeId(uniqueSuffix?: number): string {
   return uniqueSuffix !== undefined
-    ? `custom_pb_${Date.now()}_${uniqueSuffix}`
-    : `custom_pb_${Date.now()}`;
-}
-
-export function generateMetadataJson(
-  config: ThemeConfig,
-  customId?: string
-): string {
-  const obj = {
-    format_version: 3,
-    id: customId || generateThemeId(),
-    name: config.name.trim() || 'Mi Tema PixelBoard',
-    prefer_key_border: Boolean(config.prefer_key_border),
-    lock_key_border: Boolean(config.lock_key_border),
-    is_light_theme: Boolean(config.is_light_theme),
-    style_sheets: ['style_sheet.css'],
-    flavors: [
-      {
-        type: 'BORDER',
-        style_sheets: ['borders.css'],
-      },
-    ],
-  };
-  return JSON.stringify(obj, null, 2);
+    ? `patcher_${Date.now()}_${uniqueSuffix}`
+    : `patcher_${Date.now()}`;
 }
 
 /**
- * Generates a slightly darker/lighter pressed variant of the accent color in strict 8-digit ARGB.
+ * Generates a slightly shifted pressed variant of the accent color in literal Gboard hex.
  */
-function deriveAccentPressedARGB(config: ThemeConfig): string {
+function deriveAccentPressedHex(config: ThemeConfig): string {
   const accent = config.colors.color_accent;
   const { r, g, b } = hexToRgb(accent.hex);
   const onColor = getReadableOnColor(accent.hex);
-  const delta = onColor === '#121216' ? -28 : 24;
+  const delta = onColor === '#121216' ? -24 : 24;
   const clampByte = (v: number) => Math.max(0, Math.min(255, v));
   const hex =
     '#' +
@@ -190,264 +199,1018 @@ function deriveAccentPressedARGB(config: ThemeConfig): string {
       .map((n) => n.toString(16).padStart(2, '0'))
       .join('')
       .toUpperCase();
-  return tokenToARGB(makeToken(hex, Math.min(100, Math.max(72, accent.alpha))));
+  return tokenToGboardHex(makeToken(hex, accent.alpha));
+}
+
+function resolvePalette(config: ThemeConfig) {
+  const c = config.colors;
+  const baseBg = tokenToGboardHex(c.color_base_bg);
+  const barBg = tokenToGboardHex(c.color_bar_bg);
+  const panelBg = tokenToGboardHex(c.color_panel_bg);
+  const popupBg = tokenToGboardHex(c.color_popup_bg);
+  const keyBg = tokenToGboardHex(c.color_key_bg);
+  const keyPressed = tokenToGboardHex(c.color_key_pressed);
+  const keyAction = tokenToGboardHex(c.color_key_action);
+  const accent = tokenToGboardHex(c.color_accent);
+  const accentPressed = deriveAccentPressedHex(config);
+  const text = tokenToGboardHex(c.color_text);
+  const textSec = tokenToGboardHex(c.color_text_sec);
+  const border = tokenToGboardHex(c.color_border);
+  const accentOnColor = getReadableOnColor(c.color_accent.hex);
+
+  return {
+    baseBg,
+    barBg,
+    panelBg,
+    popupBg,
+    keyBg,
+    keyPressed,
+    keyAction,
+    accent,
+    accentPressed,
+    text,
+    textSec,
+    border,
+    accentOnColor,
+  };
 }
 
 /**
- * Ensures preview tile inside Gboard -> Theme -> Custom themes is always visible
- * even when the base background is very translucent.
+ * Exact metadata.json schema verified on PixelBoard v1.4.2 (Gboard v18.8.3).
  */
-function derivePreviewBgARGB(config: ThemeConfig): string {
-  const base = config.colors.color_base_bg;
-  const minPreviewAlpha = Math.max(base.alpha, 78);
-  return tokenToARGB(makeToken(base.hex, minPreviewAlpha));
+export function generateMetadataJson(
+  config: ThemeConfig,
+  customId?: string
+): string {
+  const includeRoundedPatch = config.exportCornerRadius !== false;
+  const borderSheets = includeRoundedPatch
+    ? ['style_sheet_md2_border.css', 'roundedkeys_patch_border.css']
+    : ['style_sheet_md2_border.css'];
+
+  const obj = {
+    flavors: [
+      {
+        style_sheets: borderSheets,
+        type: 'BORDER',
+      },
+    ],
+    format_version: 3,
+    id: customId || generateThemeId(),
+    is_light_theme: Boolean(config.is_light_theme),
+    lock_key_border: Boolean(config.lock_key_border),
+    name: config.name.trim() || 'Mi Tema PixelBoard',
+    prefer_key_border: Boolean(config.prefer_key_border),
+    style_sheets: ['variables.css', 'style_sheet_md2.css'],
+  };
+  return normalizeLf(JSON.stringify(obj, null, 2) + '\n');
 }
 
-export function generateStyleSheetCss(config: ThemeConfig): string {
-  const c = config.colors;
-  const accentTextHex = getReadableOnColor(c.color_accent.hex);
-  const accentTextARGB = tokenToARGB(makeToken(accentTextHex, 100));
-  const accentPressedARGB = deriveAccentPressedARGB(config);
-  const previewBgARGB = derivePreviewBgARGB(config);
-  const gestureTrailARGB = tokenToARGB(
-    makeToken(c.color_accent.hex, Math.max(68, c.color_accent.alpha))
-  );
+/**
+ * Exact variables.css schema (8 base @def variables, literal hex only).
+ */
+export function generateVariablesCss(config: ThemeConfig): string {
+  const p = resolvePalette(config);
+  const lines = [
+    `@def web_color_bg ${p.baseBg};`,
+    `@def web_color_label ${p.text};`,
+    `@def web_color_accent ${p.accent};`,
+    `@def web_color_accent_pressed ${p.accentPressed};`,
+    `@def web_color_key_bg ${p.keyBg};`,
+    `@def web_color_key_bg_pressed ${p.keyPressed};`,
+    `@def web_color_secondary_key_bg ${p.keyAction};`,
+    `@def web_color_secondary_key_bg_pressed ${p.keyPressed};`,
+    '',
+  ];
+  return normalizeLf(lines.join('\n'));
+}
 
-  const exportRadius = config.exportCornerRadius !== false;
-  const radii = getCornerRadiusDp(config.keyShape);
-  const authorLine = config.author?.trim()
-    ? `/* Author: ${config.author.trim()} · Created with PixelBoard Studio by wrbycker */`
-    : '/* Created with PixelBoard Studio by wrbycker */';
+/**
+ * Exact style_sheet_md2.css schema based on working PixelBoard v1.4.2 reference.
+ * All @def variables resolve directly to literal #RRGGBB / #AARRGGBB or bare numbers
+ * (zero chained @def declarations, plain ASCII comments, LF line endings).
+ */
+export function generateStyleSheetMd2Css(config: ThemeConfig): string {
+  const p = resolvePalette(config);
+  const cornerRadius = getCornerRadiusNum(config.keyShape);
+  const spaceBarRadius = config.keyShape === 'rectangular' ? 2 : 30;
+  const useTexture = Boolean(config.texture.enabled);
 
   const lines: string[] = [
-    '/* PixelBoard / Gboard Rboard v3 - style_sheet.css */',
-    authorLine,
-    `@def color_base_bg ${tokenToARGB(c.color_base_bg)};`,
-    `@def color_bar_bg ${tokenToARGB(c.color_bar_bg)};`,
-    `@def color_key_bg ${tokenToARGB(c.color_key_bg)};`,
-    `@def color_key_pressed ${tokenToARGB(c.color_key_pressed)};`,
-    `@def color_key_action ${tokenToARGB(c.color_key_action)};`,
-    `@def color_accent ${tokenToARGB(c.color_accent)};`,
-    `@def color_state_action @color_accent;`,
-    `@def color_action_key_background @color_accent;`,
-    `@def color_accent_pressed ${accentPressedARGB};`,
-    `@def color_accent_text ${accentTextARGB};`,
-    `@def color_gesture_trail ${gestureTrailARGB};`,
-    `@def color_preview_bg ${previewBgARGB};`,
-    `@def color_popup_bg ${tokenToARGB(c.color_popup_bg)};`,
-    `@def color_panel_bg ${tokenToARGB(c.color_panel_bg)};`,
-    `@def color_text ${tokenToARGB(c.color_text)};`,
-    `@def color_text_sec ${tokenToARGB(c.color_text_sec)};`,
-    `@def color_border ${tokenToARGB(c.color_border)};`,
+    `@def color_header ${p.barBg};`,
+    `@def color_base ${p.baseBg};`,
+    `@def color_icon_action ${p.accentOnColor};`,
+    `@def color_state_action_pressed ${p.accentPressed};`,
+    `@def color_state_action ${p.accent};`,
+    `@def color_state_action_popup_pressed ${p.accentPressed};`,
+    `@def color_state_action_popup ${p.accent};`,
+    `@def color_keyboard_editing_button_background ${p.text};`,
+    `@def color_action_default ${p.text};`,
+    `@def color_icon ${p.text};`,
+    `@def color_label ${p.text};`,
+    `@def color_emoji_handwriting_hint_label ${p.textSec};`,
+    `@def color_label_secondary ${p.textSec};`,
+    `@def color_label_dynamic ${p.text};`,
+    `@def color_label_header_active ${p.text};`,
+    `@def color_label_header_inactive ${p.textSec};`,
+    `@def color_state_label_candidate_selected ${p.accentOnColor};`,
+    `@def color_state_label_candidate ${p.text};`,
+    `@def color_popup_label ${p.text};`,
+    `@def color_state_popup_label_pressed ${p.accentOnColor};`,
+    `@def default_popup_item_color_pressed ${p.keyPressed};`,
+    `@def color_label_left_panel ${p.text};`,
+    `@def color_label_function_key ${p.text};`,
+    `@def color_label_space_key ${p.textSec};`,
+    `@def color_icon_more_candidates_background ${p.text};`,
+    `@def color_state_key_pressed ${p.keyPressed};`,
+    `@def color_state_key ${p.baseBg};`,
+    `@def color_state_key_dark_pressed ${p.keyPressed};`,
+    `@def color_state_key_dark ${p.baseBg};`,
+    `@def color_state_key_transparent_pressed ${p.keyAction};`,
+    `@def color_state_key_transparent ${p.baseBg};`,
+    `@def color_state_space_bar_pressed ${p.keyPressed};`,
+    `@def color_state_space_bar ${p.keyBg};`,
+    `@def color_state_dashboard_mask_pressed ${p.keyPressed};`,
+    `@def color_state_dashboard_mask ${p.keyBg};`,
+    `@def color_keyboard_separator ${p.baseBg};`,
+    `@def color_keyboard_separator_numpad ${p.baseBg};`,
+    `@def color_keyboard_top_separator ${p.border};`,
+    `@def color_candidate_separator ${p.textSec};`,
+    `@def color_candidate_panel_separator ${p.baseBg};`,
+    `@def color_key_paging_scrollbar ${p.keyBg};`,
+    `@def color_key_paging_scrollbar_background ${p.baseBg};`,
+    `@def color_state_popup_item_pressed ${p.keyPressed};`,
+    `@def color_popup_background ${p.popupBg};`,
+    `@def color_state_access_point_item_background ${p.keyBg};`,
+    `@def color_access_points_menu_background ${p.panelBg};`,
+    `@def color_generic_extension_background_activated ${p.keyAction};`,
+    `@def color_generic_extension_background ${p.keyAction};`,
+    `@def color_access_point_panel_item_background ${p.keyBg};`,
+    `@def color_access_points_panel_background ${p.panelBg};`,
+    `@def color_background_text_editing_body ${p.baseBg};`,
+    `@def color_background_text_editing_separator ${p.textSec};`,
+    `@def color_label_text_editing_unactivate_key ${p.textSec};`,
+    `@def color_keyboard_editing_overlay ${p.panelBg};`,
+    `@def color_keyboard_editing_button ${p.keyBg};`,
+    `@def color_keyboard_editing_edge_disabled ${p.textSec};`,
+    `@def color_state_prime_header_tab_pressed ${p.keyPressed};`,
+    `@def color_notice_text ${p.textSec};`,
+    `@def default_background_corner_radius ${cornerRadius};`,
+    `@def color_state_gif_category_text_selected ${p.accent};`,
+    `@def color_state_gif_category_text ${p.accent};`,
+    `@def color_expression_category_inactive ${p.textSec};`,
+    `@def color_state_gif_category_background_selected ${p.keyBg};`,
+    `@def color_state_gif_category_background ${p.panelBg};`,
+    `@def color_gif_search_bar_query ${p.text};`,
+    `@def color_gif_search_bar_query_hint ${p.textSec};`,
+    `@def color_sticker_btn_background ${p.text};`,
+    `@def color_sticker_icon ${p.text};`,
+    `@def color_sticker_accent_icon ${p.accentOnColor};`,
+    `@def color_expression_footer_background ${p.panelBg};`,
+    `@def color_expression_corpus_selector_background_active ${p.accent};`,
+    `@def internal_space_branding_color ${p.textSec};`,
+    `@def default_action_key_background_color ${p.accent};`,
+    `@def default_action_key_background_color_pressed ${p.accentPressed};`,
+    `@def default_pill_shaped_key_color ${p.keyAction};`,
+    `@def default_pill_shaped_key_color_pressed ${p.keyPressed};`,
+    `@def default_pill_shaped_key_label_color ${p.text};`,
+    `@def default_pill_shaped_key_label_color_pressed ${p.text};`,
+    `@def default_borderless_space_bar_color ${p.keyBg};`,
+    `@def default_borderless_space_bar_color_pressed ${p.keyPressed};`,
+    `@def default_pill_shaped_key_icon_color ${p.accentOnColor};`,
+    `@def default_pill_shaped_key_icon_color_pressed ${p.accentOnColor};`,
     '',
-    '.background {',
-    ...(config.texture.enabled
+    '.space_bar:pressed {',
+    '  background_color: @default_borderless_space_bar_color_pressed;',
+    `  background_corner_radius: ${spaceBarRadius};`,
+    '}',
+    '.space_bar {',
+    '  background_color: @default_borderless_space_bar_color;',
+    `  background_corner_radius: ${spaceBarRadius};`,
+    '}',
+    '.keyboard-body-area.for-floating-keyboard-handle {',
+    '  background_color: @color_base;',
+    '  background_shape: square;',
+    '}',
+    '.keyboard-footer-area {',
+    '  background_color: @color_expression_footer_background;',
+    '  background_shape: rectangle;',
+    '}',
+    '.translate.language.header {',
+    '  color: @web_color_accent;',
+    '}',
+    '.translate.language.bg {',
+    '  background_color: @color_expression_footer_background;',
+    '}',
+    '.translate.queryholder {',
+    '  background_color: @web_color_bg;',
+    '  color: @web_color_accent;',
+    '}',
+    '.translate-query {',
+    '  background_color: @web_color_label;',
+    '}',
+    '.translate.language_entry.indicator {',
+    '  color: @web_color_label;',
+    '}',
+    '.translate.language-selection.background {',
+    '  background_color: @color_expression_footer_background;',
+    '}',
+    '.translate.language.separator {',
+    '  background_color: @web_color_accent;',
+    '}',
+    '.translate.language_entry {',
+    '  background_color: @web_color_accent;',
+    '  color: @color_icon_action;',
+    '}',
+    '.bitmoji-logo-text {',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
+    '}',
+    '.icon.clipboard-item-check-filled {',
+    '  color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.icon.clipboard-item-check-inner {',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '.tooltip.positive_button {',
+    '  background_color: @web_color_accent;',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '.keyboard-clipboard-item {',
+    '  background_color: @color_expression_footer_background;',
+    '  alpha: 1;',
+    '}',
+    '.keyboard-clipboard-popup {',
+    '  background_color: @color_popup_background;',
+    '  alpha: 1;',
+    '}',
+    '.keyboard-clipboard-tooltip {',
+    '  background_color: @color_popup_background;',
+    '  alpha: 1;',
+    '}',
+    '.bitmoji-card-action-btn,',
+    '.bitmoji-card-secondary-text {',
+    '  background_color: @web_color_accent;',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '.sticker-pack-btn.for-remove,',
+    '.error-card-btn {',
+    '  background_color: @web_color_bg;',
+    '  edge_color: @web_color_accent;',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
+    '}',
+    '.sticker-pack-browse-add-btn {',
+    '  background_color: @web_color_bg;',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
+    '}',
+    '.sticker-pack-browse-add-btn:selected {',
+    '  background_color: @web_color_accent;',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '.progress-bar {',
+    '  color: @web_color_accent;',
+    '}',
+    '.icon.for-emojify-key:pressed,',
+    '.icon.for-emojify-key {',
+    '  background_color: @web_color_key_bg;',
+    '  color: @web_color_label;',
+    '}',
+    '.background.text-editing-selected-key,',
+    '.label.text-editing-selected-key {',
+    '  background_color: @web_color_accent;',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '.icon.for-category-key.with-underline,',
+    '.icon.for-corpus-selector.deactive {',
+    '  color: @web_color_label;',
+    '  background_color: @web_color_label;',
+    '  alpha: 1;',
+    '}',
+    '.keyboard-spellchecker-text,',
+    '.keyboard-spellchecker-text.highlight,',
+    '.background-icon.inline-suggestion-tooltip-chip-ripple {',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
+    '}',
+    '.background-icon.clipboard-item-suggestion-ripple {',
+    '  background_color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.background-icon.spellchecker-suggestion {',
+    '  color: @web_color_key_bg;',
+    '  alpha: 1;',
+    '}',
+    '.background-icon.spellchecker-suggestion-border {',
+    '  color: @web_color_key_bg;',
+    '  alpha: 1;',
+    '}',
+    '.background-icon.spellchecker-suggestion.highlight {',
+    '  color: @web_color_secondary_key_bg;',
+    '  alpha: 1;',
+    '}',
+    '.background.text-editing-separator {',
+    '  color: @web_color_bg;',
+    '  alpha: 1;',
+    '}',
+    '.sticker-pack-details-add-btn,',
+    '.featured-sticker-pack-pass-btn {',
+    '  background_color: @web_color_accent;',
+    '  color: @color_icon_action;',
+    '  edge_color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.candidate-holder:activated {',
+    '  background_color: @web_color_accent;',
+    '}',
+    '.popup-item.for-action-popup:pressed,',
+    '.popup-item.for-action-popup {',
+    '  color: @color_icon_action;',
+    '}',
+    '.icon.for-floating-handle,',
+    '.icon.floating_keyboard_editing_edge,',
+    '.icon.clipboard-suggestion-paste-icon {',
+    '  background_color: @web_color_accent;',
+    '  color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.icon.for-space-branding {',
+    '  color: @internal_space_branding_color;',
+    '  alpha: 0.3;',
+    '}',
+    '.background-icon.clipboard-item-suggestion {',
+    '  background_color: @web_color_bg;',
+    '  color: @web_color_bg;',
+    '  alpha: 1;',
+    '}',
+    '.background-icon.clipboard-entry-suggestion {',
+    '  color: @web_color_bg;',
+    '  alpha: 1;',
+    '}',
+    '.icon.clipboard-suggestion-arrow-icon {',
+    '  color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.sticker-header-item:selected,',
+    '.sticker-header-item:pressed,',
+    '.icon.for-category-key.with-underline:selected,',
+    '.icon.for-category-key.with-underline:pressed,',
+    '.label.for-expression-search:selected,',
+    '.label.for-expression-search:pressed,',
+    '.expression-highlight-underline:pressed,',
+    '.expression-highlight-underline:selected {',
+    '  background_color: @web_color_accent;',
+    '  color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.icon.for-category-key:pressed,',
+    '.icon.for-category-key:selected {',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '.label.for-category-key.active,',
+    '.label.for-category-key {',
+    '  background_color: @web_color_accent;',
+    '  color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.label.for-candidate-key:selected {',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
+    '}',
+    '.corpus-selector.function-key:pressed {',
+    '  background_color: @web_color_key_bg;',
+    '}',
+    '.corpus-selector:pressed,',
+    '.corpus-selector:selected {',
+    '  background_color: @web_color_accent;',
+    '}',
+    '/* Searchbar colors */',
+    '.expression-search-query,',
+    '.expression-search-entry-hint,',
+    '.expression-search-softkey-icon,',
+    '.expression-query-candidate-icon,',
+    '.expression-query-candidate-text,',
+    '.expression-query-autofill-icon,',
+    '.expression-search-result-icon,',
+    '.expression-search-entry-icon,',
+    '.search-highlighted-text,',
+    '.expression-search-entry-icon-frame,',
+    '.expression-search-entry-icon.for-sticker,',
+    '.expression-search-input-text,',
+    '.label.for-expression-search {',
+    '  color: @color_label;',
+    '  background_color: @web_color_key_bg;',
+    '  hint_color: @color_label_secondary;',
+    '  alpha: 1;',
+    '}',
+    '.expression-search-result-box,',
+    '.expression-search-box,',
+    '.search-candidate-divider,',
+    '.expression-search-container {',
+    '  background_color: @color_expression_footer_background;',
+    '  color: @web_color_label;',
+    '  hint_color: @color_label_secondary;',
+    '}',
+    '.search-candidate-divider {',
+    '  color: @color_label_secondary;',
+    '  alpha: 0.3;',
+    '}',
+    '.corpus-selector,',
+    '.icon.for-corpus-selector.deactive:pressed,',
+    '.icon.for-corpus-selector.active {',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '/* Common keyboard areas */',
+    '.keyboard-body-area {',
+    '  background_color: @color_base;',
+    ...(useTexture
       ? [
-          '  background_color: #00000000;',
           '  background_image: @bg_texture;',
-          '  background_image_tile_mode: none;',
           '  background_image_scale_mode: fill_horizontal;',
           '  background_image_gravity: bottom;',
         ]
-      : ['  background_color: @color_base_bg;']),
+      : []),
+    '  background_shape: rectangle;',
+    '  background_corner_radius_top_left: 0;',
+    '  background_corner_radius_top_right: 0;',
     '}',
-    '',
-    '.background.for-preview {',
-    ...(config.texture.enabled
+    '.keyboard-base-area {',
+    '  background_shape: rectangle;',
+    '  background_color: @color_base;',
+    '  color: @color_base;',
+    '}',
+    '.keyboard-header-area,',
+    '.candidates-area,',
+    '.candidates-area.expanded {',
+    '  background_shape: rectangle;',
+    '  background_color: @color_header;',
+    '  color: @color_header;',
+    '}',
+    '.icon.for-access-point-icon {',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
+    '}',
+    '.navbar,',
+    '.navbar.for-one-handed,',
+    '.navbar-overlay {',
+    '  background_color: @color_base;',
+    '  background_shape: rectangle;',
+    '}',
+    '.keyboard-body-area.for-preview {',
+    '  background_color: @color_base;',
+    ...(useTexture
       ? [
-          '  background_color: @color_preview_bg;',
           '  background_image: @bg_texture;',
           '  background_image_scale_mode: fill_horizontal;',
           '  background_image_gravity: center;',
         ]
-      : ['  background_color: @color_preview_bg;']),
+      : []),
     '}',
-    '',
-    '.keyboard-base-area {',
-    '  background_color: @color_base_bg;',
+    '.keyboard-header-area,',
+    '.keyboard-clipboard-offoverlay,',
+    '.keyboard-header-area.for-handwriting {',
+    '  background_color: @color_header;',
     '}',
-    '',
-    '.keyboard-body-area {',
-    '  background_color: #00000000;',
+    '.label,',
+    '.label.for-dashboard-key,',
+    '.label.for-dashboard-key.active,',
+    '.label.for-extension,',
+    '.label.for-prime-page-switch,',
+    '.icon,',
+    '.icon.active,',
+    '.track.for-handwriting,',
+    '.icon.header.inactive {',
+    '  color: @color_label;',
+    '  alpha: 1;',
     '}',
-    '',
-    '.candidates-area {',
-    '  background_color: @color_bar_bg;',
+    '.icon.active.for-function-key {',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
     '}',
-    '',
-    '.header-area {',
-    '  background_color: @color_bar_bg;',
+    '.icon.active.for-shift-key {',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
     '}',
-    '',
-    '.strip-area {',
-    '  background_color: @color_bar_bg;',
+    '.label.in-left-panel,',
+    '.label.for-function-key,',
+    '.icon.for-function-key {',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
     '}',
-    '',
-    '.header-tab:selected {',
-    '  color: @color_accent;',
+    '.icon.for-action-key:pressed,',
+    '.icon.for-action-key {',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
     '}',
-    '',
-    '.emoji-category:selected {',
-    '  color: @color_accent;',
+    '.icon.for-action-key.for-action-default-key:pressed,',
+    '.icon.for-action-key.for-action-default-key {',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
     '}',
-    '',
-    '.key {',
-    '  background_color: @color_key_bg;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.key};`] : []),
+    '.label.for-emoji-handwriting-hint {',
+    '  color: @color_emoji_handwriting_hint_label;',
     '}',
-    '',
-    '.key:pressed {',
-    '  background_color: @color_key_pressed;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.key};`] : []),
+    '.icon.action-color-bg {',
+    '  background_color: @color_action_default;',
     '}',
-    '',
-    '.key.spacebar {',
-    '  background_color: @color_key_bg;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.key};`] : []),
+    '.keytop.for-candidates-expansion-key {',
+    '  color: @color_icon_more_candidates_background;',
     '}',
-    '',
-    '.key.spacebar:pressed {',
-    '  background_color: @color_key_pressed;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.key};`] : []),
+    '.background-icon.for-action-key:pressed {',
+    '  color: @web_color_accent_pressed;',
     '}',
-    '',
-    '.key.dark {',
-    '  background_color: @color_key_action;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.action};`] : []),
+    '.background-icon.for-action-key {',
+    '  color: @web_color_accent;',
     '}',
-    '',
-    '.key.dark:pressed {',
-    '  background_color: @color_key_pressed;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.action};`] : []),
+    '.popup-item.for-action-popup:pressed {',
+    '  background_color: @color_state_action_pressed;',
     '}',
-    '',
-    '.key.action, .key.action:not(:pressed) {',
-    '  background_color: @color_accent;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.action};`] : []),
+    '.popup-item.for-action-popup {',
+    '  background_color: @color_state_action;',
     '}',
-    '',
-    '.key.action:pressed {',
-    '  background_color: @color_accent_pressed;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.action};`] : []),
-    '}',
-    '',
-    '.popup {',
-    '  background_color: @color_popup_bg;',
-    '  border_color: @color_border;',
-    `  border_width: ${config.borderWidth};`,
-    ...(exportRadius ? [`  background_corner_radius: ${radii.popup};`] : []),
-    '}',
-    '',
-    '.popup-item {',
-    '  background_color: @color_popup_bg;',
-    '}',
-    '',
-    '.popup-item:pressed {',
-    '  background_color: @color_key_pressed;',
-    '}',
-    '',
-    '.emoji-picker {',
-    '  background_color: @color_panel_bg;',
-    '}',
-    '',
-    '.clipboard-area {',
-    '  background_color: @color_panel_bg;',
-    '}',
-    '',
-    '.label {',
-    '  color: @color_text;',
-    '}',
-    '',
-    '.label.action {',
-    '  color: @color_accent_text;',
-    '}',
-    '',
-    '.label.spacebar {',
-    '  color: @color_text_sec;',
-    '}',
-    '',
-    '.icon {',
-    '  color: @color_text;',
-    '}',
-    '',
-    '.icon.action {',
-    '  color: @color_accent_text;',
-    '}',
-    '',
-    '.key.action .icon {',
-    '  color: @color_accent_text;',
-    '}',
-    '',
     '.label.secondary {',
-    '  color: @color_text_sec;',
+    '  color: @color_label_secondary;',
     '}',
-    '',
-    '.gesture-overlay {',
-    '  color: @color_gesture_trail;',
+    '.label.secondary.for-sticker-pack-author,',
+    '.label.emoji-inline-category {',
+    '  color: @web_color_label;',
     '}',
-    '',
-    '.divider {',
-    '  background_color: @color_border;',
+    '.label.dynamic {',
+    '  color: @color_label_dynamic;',
+    '}',
+    '.label.for-category-key {',
+    '  color: @color_label_header_inactive;',
+    '}',
+    '.label.for-candidate-key:pressed {',
+    '  color: @color_state_label_candidate_selected;',
+    '}',
+    '.label.for-candidate-key {',
+    '  color: @color_state_label_candidate;',
+    '}',
+    '.keytop:pressed {',
+    '  background_color: @color_state_key_pressed;',
+    '}',
+    '.keytop {',
+    '  background_color: @color_state_key;',
+    '}',
+    '.keytop.dark:pressed {',
+    '  background_color: @color_state_key_dark_pressed;',
+    '}',
+    '.keytop.dark {',
+    '  background_color: @color_state_key_dark;',
+    '}',
+    '.keytop.for-numpad-big-panel:pressed {',
+    '  background_color: @web_color_secondary_key_bg_pressed;',
+    '}',
+    '.keytop.for-candidate-key:pressed {',
+    '  background_color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.keytop.transparent:pressed {',
+    '  background_color: @web_color_secondary_key_bg;',
+    '}',
+    '.keytop.for-numpad-big-panel {',
+    '  background_color: @web_color_secondary_key_bg;',
+    '}',
+    '.keytop.for-candidate-key,',
+    '.keytop.transparent,',
+    '.keytop.for-prime-header-tab {',
+    '  background_color: @web_color_bg;',
+    '}',
+    '.notice.for-notice-key {',
+    '  color: @color_notice_text;',
+    '}',
+    '.label.for-popup-item {',
+    '  color: @color_popup_label;',
+    '}',
+    '.popup-item:pressed,',
+    '.keytop.for-dashboard-key.active:pressed,',
+    '.label.for-dashboard-key.active:pressed {',
+    '  background_color: @color_state_action_pressed;',
+    '}',
+    '.popup-item {',
+    '  background_color: @color_popup_background;',
+    '}',
+    '.keytop.for-dashboard-key.active,',
+    '.label.for-dashboard-key.active {',
+    '  background_color: @color_state_action;',
+    '}',
+    '.label.for-prime-page-switch {',
+    '  background_color: @color_state_space_bar;',
+    '}',
+    '.label.for-category-key.for-gif-keyboard:selected {',
+    '  color: @web_color_accent;',
+    '}',
+    '.label.for-category-key.for-gif-keyboard {',
+    '  color: @color_state_gif_category_text;',
+    '}',
+    '.keytop.for-category-key.for-gif-keyboard:selected {',
+    '  background_color: @color_state_gif_category_background_selected;',
+    '}',
+    '.keytop.for-category-key.for-gif-keyboard {',
+    '  background_color: @color_state_gif_category_background;',
+    '}',
+    '.icon.for-sticker-keyboard {',
+    '  color: @color_sticker_icon;',
+    '}',
+    '.sticker-btn-background.for-sticker-keyboard {',
+    '  background_color: @color_sticker_btn_background;',
+    '}',
+    '.sticker-accent-btn.for-sticker-keyboard {',
+    '  background_color: @color_state_action;',
+    '  color: @color_sticker_accent_icon;',
+    '}',
+    '.sticker-accent-btn.for-sticker-keyboard:pressed {',
+    '  background_color: @color_state_action_pressed;',
+    '}',
+    '.label.for-query {',
+    '  color: @color_gif_search_bar_query;',
+    '  hint_color: @color_gif_search_bar_query_hint;',
+    '}',
+    '.mask.for-dashboard-key:pressed {',
+    '  background_color: @color_state_dashboard_mask_pressed;',
+    '}',
+    '.mask.for-dashboard-key {',
+    '  background_color: @color_state_dashboard_mask;',
+    '}',
+    '.divider.vertical.for-side-panel,',
+    '.divider.for-numpad-big-panel {',
+    '  color: @color_keyboard_separator_numpad;',
+    '}',
+    '.divider.horizontal.top.for-keyboard-base-area {',
+    '  color: @color_keyboard_top_separator;',
+    '  alpha: 0;',
+    '}',
+    '.divider.vertical.for-candidate-key {',
+    '  color: @color_candidate_separator;',
+    '  alpha: 0.3;',
+    '}',
+    '.divider.vertical.for-candidate-side-panel {',
+    '  color: @color_candidate_panel_separator;',
+    '}',
+    '.scrollbar.horizontal.for-key-paging {',
+    '  color: @color_key_paging_scrollbar;',
+    '  background_color: @color_key_paging_scrollbar_background;',
+    '}',
+    '.icon.access-point-item {',
+    '  color: @web_color_key_bg;',
+    '  alpha: 1;',
+    '}',
+    '.background-icon.access-points-menu {',
+    '  color: @color_access_points_menu_background;',
+    '}',
+    '.background.access-point-panel-item {',
+    '  color: @web_color_key_bg;',
+    '}',
+    '.background.for-extension:activated {',
+    '  background_color: @color_generic_extension_background_activated;',
+    '}',
+    '.background.for-extension {',
+    '  background_color: @color_generic_extension_background;',
+    '}',
+    '.icon.keyboard_editing_edge {',
+    '  color: @color_keyboard_editing_edge_disabled;',
+    '}',
+    '.keyboard_editing_overlay {',
+    '  background_color: @color_keyboard_editing_overlay;',
+    '}',
+    '.icon.keyboard_editing_edge:activated {',
+    '  color: @color_keyboard_editing_button_background;',
+    '  alpha: 1;',
+    '}',
+    '.icon.keyboard_editing_button {',
+    '  color: @color_keyboard_editing_button;',
+    '  background_color: @color_keyboard_editing_button_background;',
+    '  alpha: 1;',
+    '}',
+    '.icon.access-points-panel-item {',
+    '  background_color: @color_access_point_panel_item_background;',
+    '  alpha: 1;',
+    '}',
+    '.access-points-panel {',
+    '  background_color: @color_access_points_panel_background;',
+    '  alpha: 1;',
+    '}',
+    '.background.text-editing-body {',
+    '  background_color: @color_background_text_editing_body;',
+    '}',
+    '.background.selected-key {',
+    '  background_color: @color_state_action;',
+    '}',
+    '.label.text-editing-unactivate-key {',
+    '  color: @color_label_text_editing_unactivate_key;',
+    '  alpha: 0.75;',
+    '}',
+    '.icon.extension-tab {',
+    '  color: @color_state_action;',
+    '  alpha: 1;',
+    '}',
+    '.expand-access-points-hint {',
+    '  background_color: @web_color_label;',
+    '}',
+    '.keytop.for-prime-header-tab:pressed {',
+    '  background_color: @color_state_prime_header_tab_pressed;',
+    '}',
+    '/* Material rules */',
+    '.icon {',
+    '  color: @web_color_label;',
+    '  alpha: 1;',
+    '}',
+    '.icon.active {',
+    '  color: @web_color_accent;',
+    '  alpha: 1;',
+    '}',
+    '.label.for-space-key {',
+    '  color: @color_label_space_key;',
+    '}',
+    '.popup-item:pressed {',
+    '  background_color: @color_state_popup_item_pressed;',
+    '}',
+    '.popup {',
+    '  background_color: @color_popup_background;',
+    '}',
+    '/* Material specific */',
+    '.keytop.for-numpad-big-panel-holder {',
+    '  background_color: @web_color_secondary_key_bg;',
+    '  padding_ratio_left: 0;',
+    '  padding_ratio_top: 0;',
+    '  padding_ratio_right: 0;',
+    '  padding_ratio_bottom: 0;',
+    '}',
+    '.track.for-gesture {',
+    '  color: @web_color_accent;',
+    '}',
+    '.label.for-popup-item:pressed {',
+    '  color: @color_state_popup_label_pressed;',
+    '}',
+    '.popup-item.for-action-popup:pressed {',
+    '  background_color: @color_state_action_popup_pressed;',
+    '}',
+    '.popup-item.for-action-popup {',
+    '  background_color: @color_state_action_popup;',
+    '}',
+    '.keytop {',
+    '  background_shape: rectangle;',
+    '  background_corner_radius: @default_background_corner_radius;',
+    '}',
+    '.keytop.for-space-bar,',
+    '.keytop.for-candidate-key,',
+    '.keytop.for-dashboard-key,',
+    '.keytop.for-category-key,',
+    '.keytop.transparent {',
+    '  background_shape: "";',
+    '}',
+    '.background-icon.for-action-key.for-preview {',
+    '  color: @web_color_accent;',
+    '}',
+    '.for-google-icon-background {',
+    '  google_icon_background_color: @web_color_accent;',
+    '}',
+    '.for-google-icon-foreground {',
+    '  color: @color_icon_action;',
+    '}',
+    '.voiceime-mic-icon {',
+    '  color: @web_color_label;',
+    '}',
+    '.tooltip.icon {',
+    '  color: @web_color_accent;',
+    '}',
+    '.popup_v2 {',
+    '  background_color: @color_popup_background;',
+    '}',
+    '/* Pill shaped keys */',
+    '.keytop.for-space-bar {',
+    '  background_shape: rectangle;',
+    '}',
+    '.keytop.pill-shaped > .icon.for-action-key,',
+    '.keytop.pill-shaped > .icon.for-action-key.for-action-default-key {',
+    '  color: @default_pill_shaped_key_icon_color;',
+    '}',
+    '.keytop.pill-shaped > .icon.for-action-key:pressed,',
+    '.keytop.pill-shaped > .icon.for-action-key.for-action-default-key:pressed {',
+    '  color: @default_pill_shaped_key_icon_color_pressed;',
+    '}',
+    '.keytop.pill-shaped > .keytop.for-space-bar,',
+    '.keytop.pill-shaped-tall {',
+    '  background_color: @default_borderless_space_bar_color;',
+    '}',
+    '.keytop.pill-shaped > .keytop.for-space-bar:pressed,',
+    '.keytop.pill-shaped-tall:pressed {',
+    '  background_color: @default_borderless_space_bar_color_pressed;',
     '}',
     '',
   ];
-  return lines.join('\n');
+
+  return normalizeLf(lines.join('\n'));
 }
 
-export function generateBordersCss(config: ThemeConfig): string {
-  const borderCol = tokenToARGB(config.colors.color_border);
-  const bw = config.borderWidth;
-  const exportRadius = config.exportCornerRadius !== false;
-  const radii = getCornerRadiusDp(config.keyShape);
-  const authorLine = config.author?.trim()
-    ? `/* Author: ${config.author.trim()} · PixelBoard Studio */`
-    : '/* PixelBoard / Gboard Rboard v3 - borders.css (BORDER flavor) */';
+/**
+ * Exact style_sheet_md2_border.css schema (BORDER flavor).
+ * All @def variables resolve directly to literal hex (zero chained @def).
+ */
+export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
+  const p = resolvePalette(config);
+  const cornerRadius = getCornerRadiusNum(config.keyShape);
+  const edgeWidth = parseEdgeWidthNum(config);
+  const edgeColor = edgeWidth > 0 ? p.border : p.keyBg;
 
-  return [
-    authorLine,
-    `@def border_color_val ${borderCol};`,
-    `@def border_width_val ${bw};`,
+  const lines: string[] = [
+    '/* MD2 border variables */',
+    `@def color_state_border_key_action_pressed ${p.keyPressed};`,
+    `@def color_state_border_key_action ${p.keyBg};`,
+    `@def color_label_space_key ${p.textSec};`,
+    `@def color_state_key_pressed ${p.keyPressed};`,
+    `@def color_state_key ${p.keyBg};`,
+    `@def color_state_key_dark_pressed ${p.keyPressed};`,
+    `@def color_state_key_dark ${p.keyAction};`,
+    `@def internal_space_branding_color ${p.textSec};`,
+    `@def default_bordered_key_dark_color_pressed ${p.keyPressed};`,
+    `@def default_bordered_key_dark_color ${p.keyAction};`,
+    `@def default_bordered_key_color_pressed ${p.keyPressed};`,
+    `@def default_bordered_key_color ${p.keyBg};`,
+    `@def default_pill_shaped_key_color ${p.keyAction};`,
+    `@def default_pill_shaped_key_color_pressed ${p.keyPressed};`,
+    `@def default_pill_shaped_key_label_color ${p.text};`,
+    `@def default_pill_shaped_key_label_color_pressed ${p.text};`,
     '',
-    '.key {',
-    '  border_color: @border_color_val;',
-    '  border_width: @border_width_val;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.key};`] : []),
+    '.keytop {',
+    '  elevation: 0;',
+    '  shadow_color: @web_color_key_bg;',
+    '  padding_ratio_left: 1;',
+    '  padding_ratio_top: 1;',
+    '  padding_ratio_right: 1;',
+    '  padding_ratio_bottom: 1;',
+    `  edge_color: ${edgeColor};`,
+    `  edge_width: ${edgeWidth};`,
+    '}',
+    '.keytop:pressed {',
+    `  edge_color: ${edgeColor};`,
+    '  shadow_color: @web_color_key_bg_pressed;',
+    '  elevation: 0;',
+    '}',
+    '.keytop.for-candidate-key,',
+    '.keytop.for-dashboard-key,',
+    '.keytop.for-category-key {',
+    '  elevation: 0;',
+    '  shadow_color: @web_color_key_bg;',
+    '}',
+    '.keytop.transparent {',
+    '  elevation: 0;',
+    '  shadow_color: @web_color_key_bg;',
+    '  background_color: @web_color_secondary_key_bg;',
+    '}',
+    '.keytop.transparent:pressed {',
+    '  background_color: @web_color_secondary_key_bg_pressed;',
+    '  shadow_color: @web_color_secondary_key_bg_pressed;',
+    '  elevation: 0;',
+    '  alpha: 0.4;',
+    '}',
+    '.keytop.for-space-bar {',
+    `  background_corner_radius: ${cornerRadius};`,
+    '  background_shape: rectangle;',
+    `  edge_color: ${edgeColor};`,
+    `  edge_width: ${edgeWidth};`,
+    '  shadow_color: @web_color_key_bg;',
+    '  elevation: 0;',
+    '}',
+    '.keytop.for-space-bar:pressed {',
+    '  background_shape: rectangle;',
+    `  background_corner_radius: ${cornerRadius};`,
+    `  edge_color: ${edgeColor};`,
+    `  edge_width: ${edgeWidth};`,
+    '  shadow_color: @web_color_key_bg_pressed;',
+    '  elevation: 0;',
+    '}',
+    '.keytop.dark,',
+    '.keytop.for-action-key {',
+    `  edge_color: ${edgeColor};`,
+    `  edge_width: ${edgeWidth};`,
+    '  shadow_color: @web_color_secondary_key_bg;',
+    '  elevation: 0;',
+    '}',
+    '.keytop.for-numpad-big-panel-holder {',
+    '  alpha: 0;',
+    '  background_color: @web_color_secondary_key_bg;',
+    '  padding_ratio_left: 0;',
+    '  padding_ratio_top: 0;',
+    '  padding_ratio_right: 0;',
+    '  padding_ratio_bottom: 0;',
+    '  shadow_color: @web_color_secondary_key_bg;',
+    '  elevation: 0;',
+    '}',
+    '.divider.for-numpad-big-panel {',
+    '  visibility: gone;',
+    '}',
+    '.keytop.dark.for-numpad-big-panel,',
+    '.keytop.for-numpad-big-panel {',
+    '  shadow_color: @web_color_key_bg;',
+    '  elevation: 0;',
+    '  background_color: @color_state_key_dark;',
+    '  background_corner_radius: @default_background_corner_radius;',
+    '}',
+    '.keytop.dark.for-numpad,',
+    '.keytop.for-numpad {',
+    '  shadow_color: @web_color_key_bg;',
+    '  elevation: 0;',
+    '  padding_ratio_left: 1;',
+    '  padding_ratio_top: 1;',
+    '  padding_ratio_right: 1;',
+    '  padding_ratio_bottom: 1;',
+    '}',
+    '.icon.for-keyboard-bottom-left-key {',
+    '  color: @web_color_label;',
+    '}',
+    '.keytop.dark.for-scrollable-key-holder.for-numpad,',
+    '.keytop.for-scrollable-key-holder.for-numpad {',
+    '  background_color: @web_color_secondary_key_bg;',
+    '  shadow_color: @web_color_secondary_key_bg;',
+    '  elevation: 0;',
+    '}',
+    '.keytop.dark.for-scrollable-key-holder.for-numpad:pressed,',
+    '.keytop.for-scrollable-key-holder.for-numpad:pressed {',
+    '  background_color: @web_color_secondary_key_bg_pressed;',
+    '  shadow_color: @web_color_secondary_key_bg_pressed;',
+    '  elevation: 0;',
+    '}',
+    '.icon.for-action-key:pressed,',
+    '.icon.for-action-key {',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '.icon.for-action-key.for-action-default-key:pressed,',
+    '.icon.for-action-key.for-action-default-key {',
+    '  color: @color_icon_action;',
+    '  alpha: 1;',
+    '}',
+    '.keytop.for-action-key:pressed {',
+    '  background_color: @web_color_accent_pressed;',
+    '  shadow_color: @web_color_accent_pressed;',
+    '  elevation: 0;',
+    '}',
+    '.keytop.for-action-key {',
+    '  background_color: @web_color_accent;',
+    '  shadow_color: @web_color_accent;',
+    '  elevation: 0;',
+    '}',
+    '.keytop.for-action-key.for-action-default-key:pressed {',
+    '  background_color: @web_color_accent_pressed;',
+    '  shadow_color: @web_color_accent_pressed;',
+    '  elevation: 0;',
+    '}',
+    '.keytop.for-action-key.for-action-default-key {',
+    '  background_color: @web_color_accent;',
+    '  shadow_color: @web_color_accent;',
+    '  elevation: 0;',
+    '}',
+    '/* Pill shaped action keys */',
+    '.keytop.pill-shaped > .keytop.for-action-key,',
+    '.keytop.pill-shaped > .keytop.for-action-key.for-action-default-key {',
+    '  background_color: @web_color_accent;',
+    '}',
+    '.keytop.pill-shaped > .keytop.for-action-key:pressed,',
+    '.keytop.pill-shaped > .keytop.for-action-key.for-action-default-key:pressed {',
+    '  background_color: @web_color_accent_pressed;',
     '}',
     '',
-    '.key.spacebar {',
-    '  border_color: @border_color_val;',
-    '  border_width: @border_width_val;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.key};`] : []),
+  ];
+
+  return normalizeLf(lines.join('\n'));
+}
+
+/**
+ * Exact roundedkeys_patch_border.css schema (BORDER flavor rounded keys patch).
+ */
+export function generateRoundedKeysPatchCss(config: ThemeConfig): string {
+  const radius = getCornerRadiusNum(config.keyShape);
+  const lines = [
+    '.keytop.for-space-bar,',
+    '.keytop {',
+    `  background_corner_radius: ${radius};`,
+    '}',
+    '.keytop.dark.for-numpad-big-panel,',
+    '.keytop.for-numpad-big-panel {',
+    `  background_corner_radius: ${radius};`,
     '}',
     '',
-    '.key.dark {',
-    '  border_color: @border_color_val;',
-    '  border_width: @border_width_val;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.action};`] : []),
-    '}',
-    '',
-    '.key.action {',
-    '  border_color: @border_color_val;',
-    '  border_width: @border_width_val;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.action};`] : []),
-    '}',
-    '',
-    '.popup {',
-    '  border_color: @border_color_val;',
-    '  border_width: @border_width_val;',
-    ...(exportRadius ? [`  background_corner_radius: ${radii.popup};`] : []),
-    '}',
-    '',
-  ].join('\n');
+  ];
+  return normalizeLf(lines.join('\n'));
 }
 
 function injectFreshId(metadataText: string, freshId: string): string {
   try {
     const parsed = JSON.parse(metadataText);
     parsed.id = freshId;
-    return JSON.stringify(parsed, null, 2);
+    return normalizeLf(JSON.stringify(parsed, null, 2) + '\n');
   } catch {
-    return metadataText;
+    return normalizeLf(metadataText);
   }
 }
 
@@ -458,19 +1221,30 @@ export async function buildThemeZipBlob(
 ): Promise<Blob> {
   const zip = new JSZip();
   const freshId = generateThemeId(uniqueSuffix);
+  const includeRoundedPatch = config.exportCornerRadius !== false;
 
   const rawMetadata = overrides?.metadata ?? generateMetadataJson(config, freshId);
   const metadata = injectFreshId(rawMetadata, freshId);
-  const styleSheet = overrides?.styleSheet ?? generateStyleSheetCss(config);
-  const borders = overrides?.borders ?? generateBordersCss(config);
+  const variables = overrides?.variables ?? generateVariablesCss(config);
+  const styleSheetMd2 =
+    overrides?.styleSheetMd2 ?? generateStyleSheetMd2Css(config);
+  const styleSheetMd2Border =
+    overrides?.styleSheetMd2Border ?? generateStyleSheetMd2BorderCss(config);
+  const roundedKeysPatch =
+    overrides?.roundedKeysPatch ?? generateRoundedKeysPatchCss(config);
 
-  // Strictly root-level files (zero subfolders)
-  zip.file('metadata.json', metadata);
-  zip.file('style_sheet.css', styleSheet);
-  zip.file('borders.css', borders);
+  // Strictly root-level files (zero subfolders), UTF-8 without BOM, LF line endings
+  zip.file('metadata.json', toUtf8BytesNoBom(metadata));
+  zip.file('variables.css', toUtf8BytesNoBom(variables));
+  zip.file('style_sheet_md2.css', toUtf8BytesNoBom(styleSheetMd2));
+  zip.file('style_sheet_md2_border.css', toUtf8BytesNoBom(styleSheetMd2Border));
+
+  if (includeRoundedPatch) {
+    zip.file('roundedkeys_patch_border.css', toUtf8BytesNoBom(roundedKeysPatch));
+  }
 
   const needsTexture =
-    config.texture.enabled || styleSheet.includes('@bg_texture');
+    config.texture.enabled || styleSheetMd2.includes('@bg_texture');
   if (needsTexture) {
     const pngBlob = await generateBgTextureBlob(config.texture);
     zip.file('bg_texture.png', pngBlob);
@@ -524,52 +1298,64 @@ export function triggerDownload(blob: Blob, filename: string): void {
 }
 
 /**
- * Audits metadata.json, style_sheet.css, borders.css, texture links and contrast
- * against strict PixelBoard / Gboard Rboard v3 rules.
+ * Audits metadata.json, variables.css, style_sheet_md2.css, style_sheet_md2_border.css,
+ * and roundedkeys_patch_border.css against verified PixelBoard v1.4.2 / Gboard v18.8.3 rules.
  */
 export function auditRboardTheme(
   config: ThemeConfig,
-  metadataText: string,
-  styleSheetText: string,
-  bordersText: string
+  files: GeneratedThemeFiles
 ): AuditCheck[] {
   const checks: AuditCheck[] = [];
+  const includeRoundedPatch = config.exportCornerRadius !== false;
 
-  // 1. Metadata JSON validity & required fields
+  // 1. Metadata JSON validity & exact reference fields
   let parsedMeta: Record<string, unknown> | null = null;
   try {
-    parsedMeta = JSON.parse(metadataText);
+    parsedMeta = JSON.parse(files.metadata);
     const okVersion = parsedMeta?.format_version === 3;
     const okId =
-      typeof parsedMeta?.id === 'string' && parsedMeta.id.startsWith('custom_pb_');
+      typeof parsedMeta?.id === 'string' && parsedMeta.id.startsWith('patcher_');
     const okName =
       typeof parsedMeta?.name === 'string' && parsedMeta.name.trim().length > 0;
+    const baseSheets = Array.isArray(parsedMeta?.style_sheets)
+      ? (parsedMeta.style_sheets as string[])
+      : [];
+    const okBaseSheets =
+      baseSheets.includes('variables.css') &&
+      baseSheets.includes('style_sheet_md2.css');
     const flavors = Array.isArray(parsedMeta?.flavors) ? parsedMeta.flavors : [];
     const okFlavor = flavors.some(
       (f: { type?: string; style_sheets?: string[] }) =>
         f?.type === 'BORDER' &&
         Array.isArray(f?.style_sheets) &&
-        f.style_sheets.includes('borders.css')
+        f.style_sheets.includes('style_sheet_md2_border.css') &&
+        (!includeRoundedPatch ||
+          f.style_sheets.includes('roundedkeys_patch_border.css'))
     );
+    const okFlags =
+      typeof parsedMeta?.is_light_theme === 'boolean' &&
+      typeof parsedMeta?.prefer_key_border === 'boolean' &&
+      typeof parsedMeta?.lock_key_border === 'boolean';
+
+    const metaValid = okVersion && okName && okBaseSheets && okFlavor && okFlags;
 
     checks.push({
       id: 'meta-json',
       category: 'Metadatos',
-      title: 'Esquema metadata.json v3 válido',
-      detail:
-        okVersion && okName && okFlavor
-          ? 'format_version: 3 · flavor BORDER vinculado a borders.css'
-          : 'Falta format_version: 3, nombre o flavor BORDER en metadata.json.',
-      status: okVersion && okName && okFlavor ? 'pass' : 'fail',
+      title: 'Esquema metadata.json v3 (PixelBoard v1.4.2)',
+      detail: metaValid
+        ? 'format_version: 3, style_sheets [variables.css, style_sheet_md2.css] y flavor BORDER verificado.'
+        : 'Falta format_version: 3, nombre, banderas booleanas, style_sheets MD2 o flavor BORDER.',
+      status: metaValid ? 'pass' : 'fail',
     });
 
     checks.push({
       id: 'meta-id',
       category: 'Metadatos',
-      title: 'ID único anti-caché con timestamp',
+      title: 'ID unico anti-cache (patcher_<timestamp>)',
       detail: okId
-        ? `Prefijo válido (${String(parsedMeta?.id)}). Se regenerará al exportar.`
-        : 'El campo id debe empezar por "custom_pb_" seguido de timestamp.',
+        ? `Prefijo valido (${String(parsedMeta?.id)}). Se regenerara al exportar.`
+        : 'El campo id debe iniciar por "patcher_" seguido de timestamp.',
       status: okId ? 'pass' : 'warn',
     });
   } catch (e) {
@@ -585,57 +1371,79 @@ export function auditRboardTheme(
     });
   }
 
-  // 2. Strictly 8-digit ARGB colors (#AARRGGBB)
-  const combinedCss = `${styleSheetText}\n${bordersText}`;
+  // 2. Literal hex colors (#RRGGBB / #AARRGGBB) & ZERO chained @def
+  const allCssTexts = [
+    files.variables,
+    files.styleSheetMd2,
+    files.styleSheetMd2Border,
+    ...(includeRoundedPatch ? [files.roundedKeysPatch] : []),
+  ];
+  const combinedCss = allCssTexts.join('\n');
   const withoutComments = combinedCss.replace(/\/\*[\s\S]*?\*\//g, '');
   const hashTokens = withoutComments.match(/#[0-9a-fA-F]+/g) || [];
-  const invalidHex = hashTokens.filter((h) => !/^#[0-9a-fA-F]{8}$/.test(h));
+  const invalidHex = hashTokens.filter(
+    (h) => !/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(h)
+  );
   const hasRgbaFunc = /\b(rgba?|hsla?)\s*\(/i.test(withoutComments);
+  const chainedDefs = withoutComments.match(/@def\s+[a-zA-Z0-9_-]+\s+@[a-zA-Z0-9_-]+\s*;/g) || [];
 
   checks.push({
-    id: 'argb-8digit',
+    id: 'hex-and-defs',
     category: 'Colores ARGB',
-    title: 'Colores estrictos ARGB de 8 dígitos (#AARRGGBB)',
+    title: 'Hex literales (#RRGGBB / #AARRGGBB) sin @def encadenados',
     detail:
-      invalidHex.length === 0 && !hasRgbaFunc
-        ? `${hashTokens.length} valores hexadecimales verificados con canal alfa ARGB.`
-        : `Detectados ${invalidHex.length} hex inválidos${invalidHex.length ? ` (${invalidHex.slice(0, 3).join(', ')})` : ''}${hasRgbaFunc ? ' y funciones rgb/rgba no soportadas' : ''}.`,
-    status: invalidHex.length === 0 && !hasRgbaFunc ? 'pass' : 'fail',
+      invalidHex.length === 0 && !hasRgbaFunc && chainedDefs.length === 0
+        ? `${hashTokens.length} colores hex literales verificados y 0 @def encadenados.`
+        : `Errores: ${invalidHex.length} hex invalidos, ${chainedDefs.length} @def encadenados${hasRgbaFunc ? ', funciones rgb/rgba' : ''}.`,
+    status:
+      invalidHex.length === 0 && !hasRgbaFunc && chainedDefs.length === 0
+        ? 'pass'
+        : 'fail',
   });
 
-  // 3. Banned non-native web CSS properties
+  // 3. Strictly native Gboard MD2 properties & syntax (no web CSS, no :not(:pressed), no dp units, ASCII comments)
   const bannedPatterns: Array<{ label: string; regex: RegExp }> = [
     { label: 'backdrop-filter', regex: /\bbackdrop-filter\s*:/i },
     { label: 'box-shadow', regex: /\bbox-shadow\s*:/i },
-    { label: 'background-color (con guion)', regex: /\bbackground-color\s*:/i },
-    { label: 'border-color (con guion)', regex: /\bborder-color\s*:/i },
-    { label: 'border-width (con guion)', regex: /\bborder-width\s*:/i },
+    { label: 'background-color (guion)', regex: /\bbackground-color\s*:/i },
+    { label: 'border-color (guion)', regex: /\bborder-color\s*:/i },
+    { label: 'border-width (guion)', regex: /\bborder-width\s*:/i },
+    { label: 'border_color (no MD2)', regex: /\bborder_color\s*:/i },
+    { label: 'border_width (no MD2)', regex: /\bborder_width\s*:/i },
     { label: 'border-radius', regex: /\bborder-radius\s*:/i },
     { label: 'opacity', regex: /\bopacity\s*:/i },
+    { label: ':not(:pressed)', regex: /:not\s*\(/i },
+    { label: 'unidad dp', regex: /:\s*\d+(?:\.\d+)?dp\s*;/i },
   ];
   const foundBanned = bannedPatterns
     .filter((p) => p.regex.test(withoutComments))
     .map((p) => p.label);
 
+  const comments = combinedCss.match(/\/\*[\s\S]*?\*\//g) || [];
+  const hasSpecialCommentChars = comments.some((c) => /[^\x20-\x7E\n\t]/.test(c));
+
   checks.push({
     id: 'native-css',
     category: 'CSS Nativo',
-    title: 'Propiedades nativas exclusivas de Gboard / PixelBoard',
+    title: 'Sintaxis exclusiva PixelBoard / Gboard v18 MD2',
     detail:
-      foundBanned.length === 0
-        ? 'Solo usa propiedades nativas (@def, background_color, background_corner_radius, border_color, border_width, background_image).'
-        : `Propiedades web no compatibles detectadas: ${foundBanned.join(', ')}.`,
-    status: foundBanned.length === 0 ? 'pass' : 'fail',
+      foundBanned.length === 0 && !hasSpecialCommentChars
+        ? 'Solo propiedades y selectores verificados (background_color, edge_color, edge_width, background_corner_radius numerico, comentarios ASCII).'
+        : `Sintaxis no soportada detectada: ${[
+            ...foundBanned,
+            ...(hasSpecialCommentChars ? ['comentarios con simbolos especiales'] : []),
+          ].join(', ')}.`,
+    status: foundBanned.length === 0 && !hasSpecialCommentChars ? 'pass' : 'fail',
   });
 
-  // 4. All 22 mandatory + 8 enhanced PixelBoard selectors present
-  const missingMandatory = MANDATORY_SELECTORS.filter((sel) => {
+  // 4. Mandatory MD2 selectors coverage
+  const missingMandatory = MANDATORY_MD2_SELECTORS.filter((sel) => {
     const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(`(^|[\\s,])${escaped}(?=\\s*[,{])`, 'm');
     return !regex.test(withoutComments);
   });
 
-  const presentEnhanced = ENHANCED_PIXELBOARD_SELECTORS.filter((sel) => {
+  const presentEnhanced = ENHANCED_MD2_SELECTORS.filter((sel) => {
     const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(`(^|[\\s,])${escaped}(?=\\s*[,{])`, 'm');
     return regex.test(withoutComments);
@@ -644,28 +1452,42 @@ export function auditRboardTheme(
   checks.push({
     id: 'selectors-coverage',
     category: 'Selectores',
-    title: `Selectores base (${MANDATORY_SELECTORS.length - missingMandatory.length}/${MANDATORY_SELECTORS.length}) + extras (${presentEnhanced.length}/${ENHANCED_PIXELBOARD_SELECTORS.length})`,
+    title: `Selectores MD2 base (${MANDATORY_MD2_SELECTORS.length - missingMandatory.length}/${MANDATORY_MD2_SELECTORS.length}) + pill/preview (${presentEnhanced.length}/${ENHANCED_MD2_SELECTORS.length})`,
     detail:
       missingMandatory.length === 0
-        ? 'Todos los selectores obligatorios + Enter activo, miniatura for-preview y trazo de gestos.'
-        : `Faltan selectores base: ${missingMandatory.slice(0, 5).join(', ')}.`,
+        ? 'Todos los selectores reales (.keytop, .keytop.dark, .keytop.for-action-key, .keytop.pill-shaped, .icon.for-action-key, .popup_v2).'
+        : `Faltan selectores MD2 base: ${missingMandatory.slice(0, 5).join(', ')}.`,
     status: missingMandatory.length === 0 ? 'pass' : 'warn',
   });
 
-  // 5. Texture linkage & ZIP root structure
+  // 5. ZIP root structure + UTF-8 no BOM + LF
+  const allTexts = [files.metadata, ...allCssTexts];
+  const hasCrlf = allTexts.some((t) => t.includes('\r'));
+  const hasBom = allTexts.some((t) => t.startsWith('\uFEFF'));
   const referencesTexture = /@bg_texture\b/.test(withoutComments);
-  const textureStatus: AuditCheck['status'] =
-    referencesTexture && !config.texture.enabled ? 'warn' : 'pass';
+  const rootFiles = [
+    'metadata.json',
+    'variables.css',
+    'style_sheet_md2.css',
+    'style_sheet_md2_border.css',
+    ...(includeRoundedPatch ? ['roundedkeys_patch_border.css'] : []),
+    ...(referencesTexture || config.texture.enabled ? ['bg_texture.png'] : []),
+  ];
 
   checks.push({
     id: 'zip-root',
     category: 'Estructura ZIP',
-    title: 'Empaquetado plano en raíz sin subcarpetas',
+    title: 'Raiz plana sin subcarpetas (UTF-8 sin BOM, LF)',
     detail:
-      referencesTexture || config.texture.enabled
-        ? 'Raíz del .zip: metadata.json, style_sheet.css, borders.css y bg_texture.png (escalado nativo).'
-        : 'Raíz del .zip: metadata.json, style_sheet.css y borders.css.',
-    status: textureStatus,
+      hasCrlf || hasBom
+        ? 'Se detecto CRLF o BOM en edicion manual; se normalizara a UTF-8 sin BOM y LF al exportar.'
+        : `Raiz del .zip: ${rootFiles.join(', ')}.`,
+    status:
+      referencesTexture && !config.texture.enabled
+        ? 'warn'
+        : hasCrlf || hasBom
+          ? 'warn'
+          : 'pass',
   });
 
   // 6. WCAG Contrast check (key label + Enter accent icon)
@@ -700,10 +1522,10 @@ export function auditRboardTheme(
     title: `Legibilidad teclas (${ratio.toFixed(2)}:1) · Enter (${accentRatio.toFixed(2)}:1)`,
     detail:
       ratio >= 4.5
-        ? `Cumple WCAG AA en teclas y auto-contraste en .icon.action (${accentTextHex}).`
+        ? `Cumple WCAG AA en teclas y auto-contraste en .icon.for-action-key (${accentTextHex}).`
         : ratio >= 3.0
           ? 'Contraste aceptable para texto grande; considera oscurecer la base o aclarar el texto.'
-          : 'Contraste bajo: las etiquetas podrían ser difíciles de leer sobre el fondo.',
+          : 'Contraste bajo: las etiquetas podrian ser dificiles de leer sobre el fondo.',
     status: contrastStatus,
   });
 
@@ -711,7 +1533,9 @@ export function auditRboardTheme(
 }
 
 /**
- * Attempts to import an existing Rboard v3 .zip file into a ThemeConfig + overrides.
+ * Imports an existing PixelBoard / Rboard v3 .zip file into ThemeConfig + overrides.
+ * Supports both modern MD2 reference files (variables.css, style_sheet_md2*.css, roundedkeys_patch_border.css)
+ * and legacy style_sheet.css fallback.
  */
 export async function importThemeFromZip(file: File): Promise<{
   config: Partial<ThemeConfig>;
@@ -724,12 +1548,15 @@ export async function importThemeFromZip(file: File): Promise<{
       Object.values(zip.files).find(
         (f) => !f.dir && f.name.toLowerCase().endsWith(`/${name.toLowerCase()}`)
       );
-    return entry ? entry.async('text') : undefined;
+    return entry ? normalizeLf(await entry.async('text')) : undefined;
   };
 
   const metadataText = await readText('metadata.json');
-  const styleSheetText = await readText('style_sheet.css');
-  const bordersText = await readText('borders.css');
+  const variablesText = await readText('variables.css');
+  const styleSheetMd2Text = await readText('style_sheet_md2.css');
+  const styleSheetMd2BorderText = await readText('style_sheet_md2_border.css');
+  const roundedKeysPatchText = await readText('roundedkeys_patch_border.css');
+  const legacyStyleSheetText = await readText('style_sheet.css');
 
   const config: Partial<ThemeConfig> = {};
   const overrides: ManualOverrides = {};
@@ -749,28 +1576,77 @@ export async function importThemeFromZip(file: File): Promise<{
     }
   }
 
-  if (styleSheetText) {
-    overrides.styleSheet = styleSheetText;
-    const defRegex = /@def\s+(color_[a-z_]+)\s+(#[0-9a-fA-F]{6,8})\s*;/g;
-    const parsedColors: Partial<ThemeConfig['colors']> = {};
-    const validColorKeys = new Set<string>(
-      COLOR_FIELDS_META.map((f) => f.key)
-    );
+  const parsedColors: Partial<ThemeConfig['colors']> = {};
+  const parseDefsInto = (
+    css: string,
+    map: Record<string, keyof ThemeConfig['colors']>
+  ) => {
+    const defRegex = /@def\s+([a-zA-Z0-9_]+)\s+(#[0-9a-fA-F]{6,8})\s*;/g;
     let m: RegExpExecArray | null;
-    while ((m = defRegex.exec(styleSheetText)) !== null) {
-      if (validColorKeys.has(m[1])) {
-        const key = m[1] as keyof ThemeConfig['colors'];
+    while ((m = defRegex.exec(css)) !== null) {
+      const targetKey = map[m[1]];
+      if (targetKey) {
         const tok = argbToToken(m[2]);
-        if (tok) parsedColors[key] = tok;
+        if (tok) parsedColors[targetKey] = tok;
       }
     }
-    if (Object.keys(parsedColors).length > 0) {
-      config.colors = parsedColors as ThemeConfig['colors'];
+  };
+
+  if (variablesText) {
+    overrides.variables = variablesText;
+    parseDefsInto(variablesText, {
+      web_color_bg: 'color_base_bg',
+      web_color_label: 'color_text',
+      web_color_accent: 'color_accent',
+      web_color_key_bg: 'color_key_bg',
+      web_color_key_bg_pressed: 'color_key_pressed',
+      web_color_secondary_key_bg: 'color_key_action',
+    });
+  }
+
+  if (styleSheetMd2Text) {
+    overrides.styleSheetMd2 = styleSheetMd2Text;
+    parseDefsInto(styleSheetMd2Text, {
+      color_base: 'color_base_bg',
+      color_header: 'color_bar_bg',
+      color_expression_footer_background: 'color_panel_bg',
+      color_popup_background: 'color_popup_bg',
+      color_label: 'color_text',
+      color_label_secondary: 'color_text_sec',
+      color_state_action: 'color_accent',
+    });
+  } else if (legacyStyleSheetText) {
+    const legacyMap: Record<string, keyof ThemeConfig['colors']> = {};
+    for (const f of COLOR_FIELDS_META) {
+      legacyMap[f.key] = f.key;
+    }
+    parseDefsInto(legacyStyleSheetText, legacyMap);
+  }
+
+  if (styleSheetMd2BorderText) {
+    overrides.styleSheetMd2Border = styleSheetMd2BorderText;
+    parseDefsInto(styleSheetMd2BorderText, {
+      color_state_key: 'color_key_bg',
+      color_state_key_pressed: 'color_key_pressed',
+      color_state_key_dark: 'color_key_action',
+    });
+  }
+
+  if (roundedKeysPatchText) {
+    overrides.roundedKeysPatch = roundedKeysPatchText;
+    const radiusMatch = roundedKeysPatchText.match(
+      /background_corner_radius\s*:\s*(\d+)/
+    );
+    if (radiusMatch) {
+      const num = parseInt(radiusMatch[1], 10);
+      if (num <= 3) config.keyShape = 'rectangular';
+      else if (num >= 12) config.keyShape = 'expressive';
+      else config.keyShape = 'rounded';
     }
   }
 
-  if (bordersText) {
-    overrides.borders = bordersText;
+  if (Object.keys(parsedColors).length > 0) {
+    config.colors = parsedColors as ThemeConfig['colors'];
   }
 
   return { config, overrides };

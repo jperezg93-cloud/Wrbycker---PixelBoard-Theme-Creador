@@ -1,0 +1,10 @@
+{
+  "patchFiles": {
+    "roundedkeys": [
+      "roundedkeys_patch_border.css"
+    ]
+  },
+  "patches": [
+    "roundedkeys"
+  ]
+}

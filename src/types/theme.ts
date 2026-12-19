@@ -55,10 +55,19 @@ export interface ThemeConfig {
   texture: ThemeTextureConfig;
 }
 
+export type ThemeFileKey =
+  | 'metadata'
+  | 'variables'
+  | 'styleSheetMd2'
+  | 'styleSheetMd2Border'
+  | 'roundedKeysPatch';
+
 export interface ManualOverrides {
   metadata?: string;
-  styleSheet?: string;
-  borders?: string;
+  variables?: string;
+  styleSheetMd2?: string;
+  styleSheetMd2Border?: string;
+  roundedKeysPatch?: string;
 }
 
 export interface SavedTheme {

@@ -1,0 +1,21 @@
+{
+  "flavors": [
+    {
+      "style_sheets": [
+        "style_sheet_md2_border.css",
+        "roundedkeys_patch_border.css"
+      ],
+      "type": "BORDER"
+    }
+  ],
+  "format_version": 3,
+  "id": "patcher_1669496556881",
+  "is_light_theme": false,
+  "lock_key_border": false,
+  "name": "Rboard Web Theme Creator",
+  "prefer_key_border": true,
+  "style_sheets": [
+    "variables.css",
+    "style_sheet_md2.css"
+  ]
+}

@@ -1,51 +1,69 @@
 import React, { useState } from 'react';
 import { Check, Copy, RefreshCw } from 'lucide-react';
-import { ManualOverrides } from '../types/theme';
-
-type CodeFileTab = 'metadata' | 'styleSheet' | 'borders';
+import { ManualOverrides, ThemeFileKey } from '../types/theme';
+import { GeneratedThemeFiles } from '../utils/rboard';
 
 interface LiveCodeEditorProps {
-  metadataText: string;
-  styleSheetText: string;
-  bordersText: string;
+  files: GeneratedThemeFiles;
   overrides: ManualOverrides;
+  includeRoundedPatch: boolean;
   hasTexture: boolean;
   texturePreviewUrl: string;
-  onEditFile: (file: CodeFileTab, nextValue: string) => void;
-  onResetFile: (file: CodeFileTab) => void;
+  onEditFile: (file: ThemeFileKey, nextValue: string) => void;
+  onResetFile: (file: ThemeFileKey) => void;
   onResetAll: () => void;
 }
 
-const FILE_META: Array<{ id: CodeFileTab; filename: string; desc: string }> = [
+const FILE_META: Array<{ id: ThemeFileKey; filename: string; desc: string }> = [
   { id: 'metadata', filename: 'metadata.json', desc: 'Manifiesto Rboard v3' },
-  { id: 'styleSheet', filename: 'style_sheet.css', desc: 'Variables y 22 selectores' },
-  { id: 'borders', filename: 'borders.css', desc: 'Flavor BORDER' },
+  { id: 'variables', filename: 'variables.css', desc: '8 @def base' },
+  {
+    id: 'styleSheetMd2',
+    filename: 'style_sheet_md2.css',
+    desc: 'Hoja MD2 base (sin bordes)',
+  },
+  {
+    id: 'styleSheetMd2Border',
+    filename: 'style_sheet_md2_border.css',
+    desc: 'Flavor BORDER MD2',
+  },
+  {
+    id: 'roundedKeysPatch',
+    filename: 'roundedkeys_patch_border.css',
+    desc: 'Parche redondeo teclas',
+  },
 ];
 
 export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
-  metadataText,
-  styleSheetText,
-  bordersText,
+  files,
   overrides,
+  includeRoundedPatch,
   hasTexture,
   texturePreviewUrl,
   onEditFile,
   onResetFile,
   onResetAll,
 }) => {
-  const [activeFile, setActiveFile] = useState<CodeFileTab>('styleSheet');
+  const [activeFile, setActiveFile] = useState<ThemeFileKey>('styleSheetMd2');
   const [copied, setCopied] = useState(false);
 
-  const currentValue =
-    activeFile === 'metadata'
-      ? metadataText
-      : activeFile === 'styleSheet'
-        ? styleSheetText
-        : bordersText;
+  const visibleFiles = includeRoundedPatch
+    ? FILE_META
+    : FILE_META.filter((f) => f.id !== 'roundedKeysPatch');
 
-  const isOverridden = Boolean(overrides[activeFile]);
+  const safeActiveFile: ThemeFileKey =
+    !includeRoundedPatch && activeFile === 'roundedKeysPatch'
+      ? 'styleSheetMd2'
+      : activeFile;
+
+  const currentValue = files[safeActiveFile];
+  const isOverridden = Boolean(overrides[safeActiveFile]);
   const anyOverride = Boolean(
-    overrides.metadata || overrides.styleSheet || overrides.borders
+    overrides.metadata ||
+      overrides.variables ||
+      overrides.styleSheetMd2 ||
+      overrides.styleSheetMd2Border ||
+      overrides.roundedKeysPatch
   );
 
   const handleCopy = async () => {
@@ -61,16 +79,16 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#0B0C10] p-1">
-          {FILE_META.map((f) => {
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-white/10 bg-[#0B0C10] p-1">
+          {visibleFiles.map((f) => {
             const edited = Boolean(overrides[f.id]);
             return (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setActiveFile(f.id)}
-                className={`rounded-md px-3 py-1.5 font-mono text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeFile === f.id
+                className={`rounded-md px-2.5 py-1.5 font-mono text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  safeActiveFile === f.id
                     ? 'bg-violet-600 text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
@@ -86,7 +104,7 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
           {isOverridden && (
             <button
               type="button"
-              onClick={() => onResetFile(activeFile)}
+              onClick={() => onResetFile(safeActiveFile)}
               className="flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-400/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Descartar edición manual y sincronizar con los controles"
             >
@@ -135,19 +153,19 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
       <div className="overflow-hidden rounded-xl border border-white/10 bg-[#090A0E]">
         <div className="flex items-center justify-between border-b border-white/8 bg-[#12141A] px-4 py-2 text-[11px] text-slate-400">
           <span className="font-mono text-slate-200">
-            /{FILE_META.find((f) => f.id === activeFile)?.filename}
+            /{visibleFiles.find((f) => f.id === safeActiveFile)?.filename}
           </span>
           <span>
-            {FILE_META.find((f) => f.id === activeFile)?.desc}
+            {visibleFiles.find((f) => f.id === safeActiveFile)?.desc}
             {isOverridden ? ' · editado manualmente' : ' · sincronizado'}
           </span>
         </div>
         <textarea
           value={currentValue}
-          onChange={(e) => onEditFile(activeFile, e.target.value)}
+          onChange={(e) => onEditFile(safeActiveFile, e.target.value)}
           spellCheck={false}
           className="h-[440px] w-full resize-y bg-transparent p-4 font-mono text-[12.5px] leading-relaxed text-slate-100 focus:outline-none tabular-nums"
-          aria-label={`Editor de código para ${activeFile}`}
+          aria-label={`Editor de código para ${safeActiveFile}`}
         />
       </div>
 
@@ -158,15 +176,23 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
             Estructura exacta en la raíz del .zip
           </span>
           <span className="font-mono text-[11px] text-slate-400">
-            0 subcarpetas · compatible Rboard v3
+            0 subcarpetas · UTF-8 sin BOM · LF · PixelBoard v1.4.2
           </span>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-slate-300">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-slate-300">
           <span>metadata.json</span>
           <span className="text-slate-600">·</span>
-          <span>style_sheet.css</span>
+          <span>variables.css</span>
           <span className="text-slate-600">·</span>
-          <span>borders.css</span>
+          <span>style_sheet_md2.css</span>
+          <span className="text-slate-600">·</span>
+          <span>style_sheet_md2_border.css</span>
+          {includeRoundedPatch && (
+            <>
+              <span className="text-slate-600">·</span>
+              <span>roundedkeys_patch_border.css</span>
+            </>
+          )}
           {hasTexture && (
             <>
               <span className="text-slate-600">·</span>

@@ -1,0 +1,8 @@
+.keytop.for-space-bar,
+.keytop {
+	background_corner_radius: 15;
+}
+.keytop.dark.for-numpad-big-panel,
+.keytop.for-numpad-big-panel {
+    background_corner_radius: 15;
+}
