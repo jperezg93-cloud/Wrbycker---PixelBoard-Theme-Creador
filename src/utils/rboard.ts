@@ -8,12 +8,12 @@ import {
   ThemeConfig,
 } from '../types/theme';
 import {
-  argbToToken,
   compositeTokenOverBg,
   getContrastRatio,
   getReadableOnColor,
   hexToRgb,
   makeToken,
+  rgbaHexToToken,
   tokenToGboardHex,
 } from './color';
 import { generateBgTextureBlob } from './texture';
@@ -240,7 +240,7 @@ function resolvePalette(config: ThemeConfig) {
   const accent = formatSurface(c.color_accent);
   const accentPressed = isSolidTheme
     ? toSolidOpaqueHex(
-        makeToken(deriveAccentPressedHex(config).slice(-6), c.color_accent.alpha),
+        makeToken(deriveAccentPressedHex(config).slice(0, 7), c.color_accent.alpha),
         solidBackdrop
       )
     : deriveAccentPressedHex(config);
@@ -250,15 +250,46 @@ function resolvePalette(config: ThemeConfig) {
   const accentOnColor = getReadableOnColor(c.color_accent.hex);
 
   // Ensure sticker icon always contrasts strongly against sticker button background (keyBg)
-  const keyBgBaseHex = isSolidTheme
-    ? keyBg
-    : rgbToHex6(compositeTokenOverBg(c.color_key_bg, solidBackdrop));
+  const keyBgComp = rgbToHex6(compositeTokenOverBg(c.color_key_bg, solidBackdrop));
   const textOverKeyRatio = getContrastRatio(
     hexToRgb(c.color_text.hex),
-    hexToRgb(keyBgBaseHex)
+    hexToRgb(keyBgComp)
   );
   const stickerIcon =
-    textOverKeyRatio >= 4.5 ? text : getReadableOnColor(keyBgBaseHex);
+    textOverKeyRatio >= 4.5 ? text : getReadableOnColor(keyBgComp);
+
+  // Emoji bottom corpus selector active pill: guarantee high contrast with icon (@color_label / @web_color_label)
+  const keyPressedComp = rgbToHex6(
+    compositeTokenOverBg(c.color_key_pressed, solidBackdrop)
+  );
+  const corpusTextOverPressed = getContrastRatio(
+    hexToRgb(c.color_text.hex),
+    hexToRgb(keyPressedComp)
+  );
+  const corpusActiveBg =
+    corpusTextOverPressed >= 4.5
+      ? keyPressed
+      : textOverKeyRatio >= 4.5
+        ? keyBg
+        : panelBg;
+
+  // Header & expression secondary icons (stickers / GIF / inactive tabs):
+  // Guarantee crisp contrast (>= 5.5:1) against barBg / panelBg, especially in light themes like Matcha.
+  const barComp = rgbToHex6(compositeTokenOverBg(c.color_bar_bg, solidBackdrop));
+  const panelComp = rgbToHex6(compositeTokenOverBg(c.color_panel_bg, solidBackdrop));
+  const secOverBar = getContrastRatio(hexToRgb(c.color_text_sec.hex), hexToRgb(barComp));
+  const secOverPanel = getContrastRatio(
+    hexToRgb(c.color_text_sec.hex),
+    hexToRgb(panelComp)
+  );
+  const headerInactive =
+    secOverBar >= 5.5 && secOverPanel >= 5.5 ? textSec : text;
+
+  const accentOverPanel = getContrastRatio(
+    hexToRgb(c.color_accent.hex),
+    hexToRgb(panelComp)
+  );
+  const gifCategoryText = accentOverPanel >= 5.0 ? accent : text;
 
   return {
     baseBg,
@@ -275,6 +306,9 @@ function resolvePalette(config: ThemeConfig) {
     border,
     accentOnColor,
     stickerIcon,
+    corpusActiveBg,
+    headerInactive,
+    gifCategoryText,
   };
 }
 
@@ -329,8 +363,8 @@ export function generateVariablesCss(config: ThemeConfig): string {
 
 /**
  * Literal Catppuccin PixelBoard v1.4.2 style_sheet_md2.css rules and selectors,
- * replacing only @def hex values (all resolved directly to literal #RRGGBB / #AARRGGBB,
- * zero chained @def, plain ASCII comments, LF line endings).
+ * replacing only @def hex values (strictly #RRGGBB when 100% opaque and #RRGGBBAA
+ * when translucent, zero chained @def, plain ASCII comments, LF line endings).
  */
 export function generateStyleSheetMd2Css(config: ThemeConfig): string {
   const p = resolvePalette(config);
@@ -351,12 +385,12 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def color_action_default ${p.text};`,
     `@def color_icon ${p.text};`,
     `@def color_label ${p.text};`,
-    `@def color_emoji_handwriting_hint_label ${p.textSec};`,
-    `@def color_label_secondary ${p.textSec};`,
+    `@def color_emoji_handwriting_hint_label ${p.headerInactive};`,
+    `@def color_label_secondary ${p.headerInactive};`,
     `/* Undocumented */`,
     `@def color_label_dynamic ${p.text};`,
     `@def color_label_header_active ${p.text};`,
-    `@def color_label_header_inactive ${p.textSec};`,
+    `@def color_label_header_inactive ${p.headerInactive};`,
     `/* Undocumented */`,
     `@def color_state_label_candidate_selected ${p.accentOnColor};`,
     `/* Undocumented */`,
@@ -366,7 +400,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def default_popup_item_color_pressed ${p.accent};`,
     `@def color_label_left_panel ${p.text};`,
     `@def color_label_function_key ${p.text};`,
-    `@def color_label_space_key ${p.textSec};`,
+    `@def color_label_space_key ${p.headerInactive};`,
     `@def color_icon_more_candidates_background ${p.text};`,
     `@def color_state_key_pressed ${p.keyPressed};`,
     `@def color_state_key ${p.baseBg};`,
@@ -384,7 +418,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def color_keyboard_separator_numpad ${p.baseBg};`,
     `@def color_keyboard_top_separator ${p.keyBg};`,
     `/* Undocumented */`,
-    `@def color_candidate_separator ${p.textSec};`,
+    `@def color_candidate_separator ${p.headerInactive};`,
     `/* Undocumented */`,
     `@def color_candidate_panel_separator ${p.baseBg};`,
     `@def color_key_paging_scrollbar ${p.keyBg};`,
@@ -400,31 +434,31 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def color_access_point_panel_item_background ${p.keyBg};`,
     `@def color_access_points_panel_background ${p.panelBg};`,
     `@def color_background_text_editing_body ${p.baseBg};`,
-    `@def color_background_text_editing_separator ${p.textSec};`,
+    `@def color_background_text_editing_separator ${p.headerInactive};`,
     `/* Undocumented */`,
-    `@def color_label_text_editing_unactivate_key ${p.textSec};`,
+    `@def color_label_text_editing_unactivate_key ${p.headerInactive};`,
     `@def color_keyboard_editing_overlay ${p.panelBg};`,
     `@def color_keyboard_editing_button ${p.keyBg};`,
-    `@def color_keyboard_editing_edge_disabled ${p.textSec};`,
+    `@def color_keyboard_editing_edge_disabled ${p.headerInactive};`,
     `@def color_state_prime_header_tab_pressed ${p.keyPressed};`,
-    `@def color_notice_text ${p.textSec};`,
+    `@def color_notice_text ${p.headerInactive};`,
     `/* Override pre-defined variable definition */`,
     `@def default_background_corner_radius ${cornerRadius};`,
     `/* GIF rules */`,
-    `@def color_state_gif_category_text_selected ${p.accent};`,
-    `@def color_state_gif_category_text ${p.accent};`,
-    `@def color_expression_category_inactive ${p.textSec};`,
+    `@def color_state_gif_category_text_selected ${p.gifCategoryText};`,
+    `@def color_state_gif_category_text ${p.gifCategoryText};`,
+    `@def color_expression_category_inactive ${p.headerInactive};`,
     `@def color_state_gif_category_background_selected ${p.keyBg};`,
     `@def color_state_gif_category_background ${p.panelBg};`,
     `@def color_gif_search_bar_query ${p.text};`,
-    `@def color_gif_search_bar_query_hint ${p.textSec};`,
+    `@def color_gif_search_bar_query_hint ${p.headerInactive};`,
     `/* Sticker */`,
     `@def color_sticker_btn_background ${p.keyBg};`,
     `@def color_sticker_icon ${p.stickerIcon};`,
     `@def color_sticker_accent_icon ${p.accentOnColor};`,
     `@def color_expression_footer_background ${p.panelBg};`,
-    `@def color_expression_corpus_selector_background_active ${p.accent};`,
-    `@def internal_space_branding_color ${p.textSec};`,
+    `@def color_expression_corpus_selector_background_active ${p.corpusActiveBg};`,
+    `@def internal_space_branding_color ${p.headerInactive};`,
     `/* begin of pill shaped key colors */`,
     `@def default_action_key_background_color ${p.accent};`,
     `@def default_action_key_background_color_pressed ${p.accentPressed};`,
@@ -648,7 +682,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '}',
     '.corpus-selector:pressed,',
     '.corpus-selector:selected {',
-    '  background_color: @web_color_accent;',
+    '  background_color: @color_expression_corpus_selector_background_active;',
     '}',
     '/* begin of searchbar color */',
     '.expression-search-query,',
@@ -685,7 +719,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '.corpus-selector,',
     '.icon.for-corpus-selector.deactive:pressed,',
     '.icon.for-corpus-selector.active {',
-    '  color: @color_icon_action;',
+    '  color: @color_label;',
     '  alpha: 1;',
     '}',
     '/* Color common */',
@@ -1445,7 +1479,7 @@ export function auditRboardTheme(
     });
   }
 
-  // 2. Literal hex colors (#RRGGBB / #AARRGGBB) & ZERO chained @def
+  // 2. Literal hex colors (#RRGGBB for 100% opaque, #RRGGBBAA for translucent) & ZERO chained @def
   const allCssTexts = [
     files.variables,
     files.styleSheetMd2,
@@ -1458,21 +1492,30 @@ export function auditRboardTheme(
   const invalidHex = hashTokens.filter(
     (h) => !/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(h)
   );
+  const opaque8Digit = hashTokens.filter((h) => /^#[0-9a-fA-F]{6}FF$/i.test(h));
+  const isSolidTheme = config.colors.color_base_bg.alpha >= 100;
+  const solid8Digit = isSolidTheme
+    ? hashTokens.filter((h) => h.length === 9)
+    : [];
   const hasRgbaFunc = /\b(rgba?|hsla?)\s*\(/i.test(withoutComments);
-  const chainedDefs = withoutComments.match(/@def\s+[a-zA-Z0-9_-]+\s+@[a-zA-Z0-9_-]+\s*;/g) || [];
+  const chainedDefs =
+    withoutComments.match(/@def\s+[a-zA-Z0-9_-]+\s+@[a-zA-Z0-9_-]+\s*;/g) || [];
+
+  const hexOk =
+    invalidHex.length === 0 &&
+    opaque8Digit.length === 0 &&
+    solid8Digit.length === 0 &&
+    !hasRgbaFunc &&
+    chainedDefs.length === 0;
 
   checks.push({
     id: 'hex-and-defs',
-    category: 'Colores ARGB',
-    title: 'Hex literales (#RRGGBB / #AARRGGBB) sin @def encadenados',
-    detail:
-      invalidHex.length === 0 && !hasRgbaFunc && chainedDefs.length === 0
-        ? `${hashTokens.length} colores hex literales verificados y 0 @def encadenados.`
-        : `Errores: ${invalidHex.length} hex invalidos, ${chainedDefs.length} @def encadenados${hasRgbaFunc ? ', funciones rgb/rgba' : ''}.`,
-    status:
-      invalidHex.length === 0 && !hasRgbaFunc && chainedDefs.length === 0
-        ? 'pass'
-        : 'fail',
+    category: 'Colores Hex',
+    title: 'Hex literales (#RRGGBB opaco / #RRGGBBAA translúcido) sin @def encadenados',
+    detail: hexOk
+      ? `${hashTokens.length} valores hex verificados (${isSolidTheme ? '0 de 8 dígitos en tema sólido' : 'alfa al final #RRGGBBAA'}) y 0 @def encadenados.`
+      : `Errores: ${invalidHex.length} hex inválidos, ${opaque8Digit.length} con FF redundante, ${solid8Digit.length} de 8 dígitos en tema sólido, ${chainedDefs.length} @def encadenados${hasRgbaFunc ? ', funciones rgb/rgba' : ''}.`,
+    status: hexOk ? 'pass' : 'fail',
   });
 
   // 3. Strictly native Gboard MD2 properties & syntax (no web CSS, no :not(:pressed), no dp units, ASCII comments)
@@ -1660,7 +1703,7 @@ export async function importThemeFromZip(file: File): Promise<{
     while ((m = defRegex.exec(css)) !== null) {
       const targetKey = map[m[1]];
       if (targetKey) {
-        const tok = argbToToken(m[2]);
+        const tok = rgbaHexToToken(m[2]);
         if (tok) parsedColors[targetKey] = tok;
       }
     }

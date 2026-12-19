@@ -13,7 +13,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
   if (!open) return null;
 
   const handleCopySpec = async () => {
-    const specText = `PixelBoard / Gboard Rboard v3 — Instalación y reglas\n\n- Importar en Android: Gboard → Tema → Temas personalizados (Custom themes) → Importar .zip o .pack\n- Raíz del .zip: metadata.json, style_sheet.css, borders.css (y bg_texture.png si aplica)\n- Colores estrictamente en #AARRGGBB (8 dígitos ARGB) con soporte translúcido y teclas redondeadas\n- ID único con timestamp: "custom_pb_<Date.now()>"\n- Colección (.pack): archivo ZIP con cada tema .zip individual en la raíz\n\nHecho con PixelBoard Studio by wrbycker`;
+    const specText = `PixelBoard / Gboard Rboard v3 — Instalación y reglas\n\n- Importar en Android: Gboard → Tema → Temas personalizados (Custom themes) → Importar .zip o .pack\n- Raíz del .zip: metadata.json, variables.css, style_sheet_md2.css, style_sheet_md2_border.css, roundedkeys_patch_border.css (y bg_texture.png si aplica)\n- Colores en #RRGGBB (100 % opaco) y #RRGGBBAA (alfa al final para temas translúcidos)\n- ID único con timestamp: "patcher_<Date.now()>"\n- Colección (.pack): archivo ZIP con cada tema .zip individual en la raíz\n\nHecho con PixelBoard Studio by wrbycker`;
     try {
       await navigator.clipboard.writeText(specText);
       setCopiedSpec(true);
@@ -162,8 +162,9 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
                   2. Transparencia real + Vidrio esmerilado nativo
                 </h3>
                 <p>
-                  PixelBoard soporta colores ARGB translúcidos de 8 dígitos (
-                  <code>#AARRGGBB</code>) y teclas redondeadas nativas (
+                  PixelBoard soporta colores hex opacos (<code>#RRGGBB</code>) y
+                  translúcidos con canal alfa al final (<code>#RRGGBBAA</code>),
+                  además de teclas redondeadas nativas (
                   <code>background_corner_radius</code>). Si quieres un efecto
                   esmerilado sin <code>backdrop-filter</code>, activa{' '}
                   <strong>Vidrio esmerilado nativo (PNG)</strong> para incluir{' '}
@@ -186,7 +187,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
 
               <div className="border-t border-white/8 pt-4 flex items-center justify-between gap-4">
                 <span className="text-xs text-slate-400">
-                  Rboard v3 · ARGB 8 dígitos · Translúcido + Rounded Keys
+                  Rboard v3 · #RRGGBB / #RRGGBBAA · Translúcido + Rounded Keys
                 </span>
                 <button
                   type="button"

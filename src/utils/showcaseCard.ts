@@ -1,5 +1,5 @@
 import { ThemeConfig } from '../types/theme';
-import { getReadableOnColor, tokenToARGB, tokenToCssRgba } from './color';
+import { getReadableOnColor, tokenToCssRgba, tokenToHexLabel } from './color';
 import { renderBgTextureCanvas } from './texture';
 
 function roundRect(
@@ -144,7 +144,7 @@ export async function generateShowcaseCardBlob(
 
     ctx.fillStyle = '#F1F5F9';
     ctx.font = '500 13px "JetBrains Mono", monospace';
-    ctx.fillText(tokenToARGB(sw.tok), sx + 64, sy + 49);
+    ctx.fillText(tokenToHexLabel(sw.tok), sx + 64, sy + 49);
   });
 
   // Footer credit bottom-left

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { ColorToken } from '../types/theme';
-import { normalizeHex6, tokenToARGB, tokenToCssRgba } from '../utils/color';
+import { normalizeHex6, tokenToCssRgba, tokenToHexLabel } from '../utils/color';
 
 interface ColorControlRowProps {
   label: string;
@@ -25,7 +25,7 @@ export const ColorControlRow: React.FC<ColorControlRowProps> = ({
     setHexInput(value.hex);
   }, [value.hex]);
 
-  const argb = tokenToARGB(value);
+  const hexLabel = tokenToHexLabel(value);
   const cssRgba = tokenToCssRgba(value);
 
   const handleHexChange = (raw: string) => {
@@ -46,7 +46,7 @@ export const ColorControlRow: React.FC<ColorControlRowProps> = ({
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(argb);
+      await navigator.clipboard.writeText(hexLabel);
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     } catch {
@@ -71,10 +71,10 @@ export const ColorControlRow: React.FC<ColorControlRowProps> = ({
         <button
           type="button"
           onClick={handleCopy}
-          title={`Copiar ${argb}`}
+          title={`Copiar ${hexLabel}`}
           className="flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-300 hover:bg-white/8 hover:text-white transition-colors shrink-0 cursor-pointer"
         >
-          <span>{argb}</span>
+          <span>{hexLabel}</span>
           {copied ? (
             <Check className="h-3 w-3 text-teal-300" />
           ) : (

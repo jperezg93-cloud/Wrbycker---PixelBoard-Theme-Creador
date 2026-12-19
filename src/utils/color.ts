@@ -19,7 +19,8 @@ export function normalizeHex6(input: string, fallback = '#000000'): string {
     return '#' + cleaned;
   }
   if (/^[0-9A-F]{8}$/.test(cleaned)) {
-    return '#' + cleaned.slice(2);
+    // PixelBoard / CSS Color 4 uses #RRGGBBAA (alpha at the end)
+    return '#' + cleaned.slice(0, 6);
   }
   return fallback.toUpperCase();
 }
@@ -36,39 +37,45 @@ export function hexAlphaToPercent(alphaHex: string): number {
 }
 
 /**
- * Formats a ColorToken strictly as 8-digit uppercase ARGB (#AARRGGBB).
- */
-export function tokenToARGB(token: ColorToken): string {
-  const hex6 = normalizeHex6(token.hex, '#000000').slice(1);
-  const aa = alphaPercentToHex(token.alpha);
-  return `#${aa}${hex6}`;
-}
-
-/**
- * Formats a ColorToken for Gboard / PixelBoard Rboard v3 stylesheets:
- * literal #RRGGBB when opaque (100%) and #AARRGGBB when translucent (<100%).
+ * Formats a ColorToken strictly for PixelBoard / Gboard v18:
+ * - 100% opaque -> ALWAYS 6-digit #RRGGBB (never #RRGGBBFF or #FFRRGGBB)
+ * - <100% translucent -> 8-digit #RRGGBBAA (alpha at the end)
  */
 export function tokenToGboardHex(token: ColorToken): string {
   const hex6 = normalizeHex6(token.hex, '#000000');
-  if (clamp(Math.round(token.alpha), 0, 100) >= 100) {
+  const clampedAlpha = clamp(Math.round(token.alpha), 0, 100);
+  if (clampedAlpha >= 100) {
     return hex6;
   }
-  const aa = alphaPercentToHex(token.alpha);
-  return `#${aa}${hex6.slice(1)}`;
+  const aa = alphaPercentToHex(clampedAlpha);
+  if (aa === 'FF') {
+    return hex6;
+  }
+  return `${hex6}${aa}`;
 }
 
-export function argbToToken(argb: string): ColorToken | null {
-  const cleaned = argb.trim().replace(/^#/, '').toUpperCase();
+/**
+ * Formats a ColorToken for UI display and copy buttons (#RRGGBB at 100%, #RRGGBBAA when <100%).
+ */
+export function tokenToHexLabel(token: ColorToken): string {
+  return tokenToGboardHex(token);
+}
+
+/**
+ * Parses a PixelBoard hex color (#RRGGBB or #RRGGBBAA with alpha at the end) into a ColorToken.
+ */
+export function rgbaHexToToken(hexStr: string): ColorToken | null {
+  const cleaned = hexStr.trim().replace(/^#/, '').toUpperCase();
   if (/^[0-9A-F]{8}$/.test(cleaned)) {
     return {
-      alpha: hexAlphaToPercent(cleaned.slice(0, 2)),
-      hex: '#' + cleaned.slice(2),
+      hex: '#' + cleaned.slice(0, 6),
+      alpha: hexAlphaToPercent(cleaned.slice(6, 8)),
     };
   }
   if (/^[0-9A-F]{6}$/.test(cleaned)) {
     return {
-      alpha: 100,
       hex: '#' + cleaned,
+      alpha: 100,
     };
   }
   return null;
@@ -130,7 +137,7 @@ export function makeToken(hex: string, alpha: number): ColorToken {
 }
 
 /**
- * Generates a readable accent foreground (dark or light) based on luminance.
+ * Picks the higher WCAG contrast foreground (#121216 or #FFFFFF) over a given hex background.
  */
 export function getReadableOnColor(hex: string): string {
   const bg = hexToRgb(hex);

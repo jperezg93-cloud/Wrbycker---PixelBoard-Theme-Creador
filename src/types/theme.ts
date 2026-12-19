@@ -92,7 +92,7 @@ export interface AuditCheck {
   title: string;
   detail: string;
   status: AuditStatus;
-  category: 'Metadatos' | 'Colores ARGB' | 'CSS Nativo' | 'Selectores' | 'Estructura ZIP' | 'Contraste';
+  category: 'Metadatos' | 'Colores Hex' | 'CSS Nativo' | 'Selectores' | 'Estructura ZIP' | 'Contraste';
 }
 
 export interface ColorFieldMeta {

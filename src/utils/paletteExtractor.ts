@@ -93,17 +93,17 @@ export function buildThemeFromSeed(
       is_light_theme: true,
       prefer_key_border: true,
       colors: {
-        color_base_bg: makeToken(baseHex, options.translucent ? 58 : 100),
-        color_bar_bg: makeToken(barHex, options.translucent ? 46 : 100),
-        color_key_bg: makeToken(keyHex, options.translucent ? 74 : 100),
-        color_key_pressed: makeToken(pressedHex, options.translucent ? 84 : 100),
-        color_key_action: makeToken(actionHex, options.translucent ? 70 : 100),
-        color_accent: makeToken(accentHex, options.translucent ? 95 : 100),
-        color_popup_bg: makeToken('#FFFFFF', 98),
-        color_panel_bg: makeToken(barHex, options.translucent ? 86 : 100),
+        color_base_bg: makeToken(baseHex, options.translucent ? 76 : 100),
+        color_bar_bg: makeToken(barHex, options.translucent ? 72 : 100),
+        color_key_bg: makeToken(keyHex, options.translucent ? 86 : 100),
+        color_key_pressed: makeToken(pressedHex, options.translucent ? 88 : 100),
+        color_key_action: makeToken(actionHex, options.translucent ? 82 : 100),
+        color_accent: makeToken(accentHex, 100),
+        color_popup_bg: makeToken('#FFFFFF', 100),
+        color_panel_bg: makeToken(barHex, options.translucent ? 92 : 100),
         color_text: makeToken(textHex, 100),
-        color_text_sec: makeToken(textSecHex, 85),
-        color_border: makeToken(borderHex, options.translucent ? 16 : 20),
+        color_text_sec: makeToken(textSecHex, 100),
+        color_border: makeToken(borderHex, options.translucent ? 18 : 100),
       },
       texture: {
         ...options.baseConfig.texture,
@@ -116,21 +116,15 @@ export function buildThemeFromSeed(
   // Dark palette
   const baseHex = hslToHex(h, neutralSat, 8);
   const barHex = hslToHex(h, neutralSat, 11);
-  const keyHex = options.translucent
-    ? hslToHex(h, clamp(neutralSat, 6, 18), 92)
-    : hslToHex(h, neutralSat + 4, 17);
-  const pressedHex = options.translucent
-    ? hslToHex(h, accentSat * 0.65, 68)
-    : hslToHex(h, neutralSat + 14, 27);
-  const actionHex = options.translucent
-    ? hslToHex(h, neutralSat + 6, 14)
-    : hslToHex(h, neutralSat + 6, 13);
+  const keyHex = hslToHex(h, neutralSat + 4, 17);
+  const pressedHex = hslToHex(h, neutralSat + 14, 27);
+  const actionHex = hslToHex(h, neutralSat + 6, 13);
   const accentHex = hslToHex(h, accentSat, 62);
   const popupHex = hslToHex(h, neutralSat + 8, 16);
   const panelHex = hslToHex(h, neutralSat, 9);
   const textHex = hslToHex(h, 12, 97);
   const textSecHex = hslToHex(h, clamp(accentSat * 0.45, 16, 48), 78);
-  const borderHex = hslToHex(h, clamp(accentSat * 0.5, 16, 55), 80);
+  const borderHex = hslToHex(h, clamp(accentSat * 0.5, 16, 55), 32);
 
   return {
     ...options.baseConfig,
@@ -138,17 +132,17 @@ export function buildThemeFromSeed(
     is_light_theme: false,
     prefer_key_border: options.translucent ? true : options.baseConfig.prefer_key_border,
     colors: {
-      color_base_bg: makeToken(baseHex, options.translucent ? 44 : 100),
-      color_bar_bg: makeToken(barHex, options.translucent ? 32 : 100),
-      color_key_bg: makeToken(keyHex, options.translucent ? 17 : 100),
-      color_key_pressed: makeToken(pressedHex, options.translucent ? 38 : 100),
-      color_key_action: makeToken(actionHex, options.translucent ? 52 : 100),
-      color_accent: makeToken(accentHex, options.translucent ? 94 : 100),
-      color_popup_bg: makeToken(popupHex, 95),
-      color_panel_bg: makeToken(panelHex, options.translucent ? 84 : 100),
+      color_base_bg: makeToken(baseHex, options.translucent ? 68 : 100),
+      color_bar_bg: makeToken(barHex, options.translucent ? 62 : 100),
+      color_key_bg: makeToken(keyHex, options.translucent ? 58 : 100),
+      color_key_pressed: makeToken(pressedHex, options.translucent ? 78 : 100),
+      color_key_action: makeToken(actionHex, options.translucent ? 70 : 100),
+      color_accent: makeToken(accentHex, 100),
+      color_popup_bg: makeToken(popupHex, options.translucent ? 96 : 100),
+      color_panel_bg: makeToken(panelHex, options.translucent ? 88 : 100),
       color_text: makeToken(textHex, 100),
-      color_text_sec: makeToken(textSecHex, 78),
-      color_border: makeToken(borderHex, options.translucent ? 24 : 18),
+      color_text_sec: makeToken(textSecHex, 100),
+      color_border: makeToken(borderHex, options.translucent ? 28 : 100),
     },
     texture: {
       ...options.baseConfig.texture,
