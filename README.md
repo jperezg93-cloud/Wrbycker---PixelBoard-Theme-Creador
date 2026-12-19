@@ -1,4 +1,4 @@
-<p align="center"><img src="./docs/pixelboard-banner.svg" alt="PixelBoard Studio by WrBycker" width="100%"></p>
+<p align="center"><img src="./docs/pixelboard-cover.webp" alt="PixelBoard Studio by WrBycker" width="100%"></p>
 
 <p align="center">
   <a href="https://jperezg93-cloud.github.io/Wrbycker---PixelBoard-Theme-Creador/">Abrir Studio</a> ·
