@@ -1,0 +1,6 @@
+{
+  "name": "PixelBoard Studio by wrbycker",
+  "description": "Estudio profesional para diseñar, auditar y exportar temas individuales (.zip) y colecciones (.pack) en formato Rboard v3 para PixelBoard y Gboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

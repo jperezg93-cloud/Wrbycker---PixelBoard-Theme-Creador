@@ -1,0 +1,94 @@
+export type KeyShape = 'rounded' | 'rectangular' | 'expressive';
+
+export type BorderWidthOption = '0dp' | '0.5dp' | '1dp' | '1.5dp' | '2dp';
+
+export type PresetCategory =
+  | 'Todos'
+  | 'Glass'
+  | 'Sólido'
+  | 'Metálico'
+  | 'Neón'
+  | 'Pastel'
+  | 'OS'
+  | 'Expressive'
+  | 'Liquid';
+
+export interface ColorToken {
+  hex: string; // #RRGGBB uppercase
+  alpha: number; // 0 to 100
+}
+
+export interface ThemeColors {
+  color_base_bg: ColorToken;
+  color_bar_bg: ColorToken;
+  color_key_bg: ColorToken;
+  color_key_pressed: ColorToken;
+  color_key_action: ColorToken;
+  color_accent: ColorToken;
+  color_popup_bg: ColorToken;
+  color_panel_bg: ColorToken;
+  color_text: ColorToken;
+  color_text_sec: ColorToken;
+  color_border: ColorToken;
+}
+
+export interface ThemeTextureConfig {
+  enabled: boolean;
+  topColor: string; // #RRGGBB
+  topAlpha: number; // 0-100
+  bottomColor: string; // #RRGGBB
+  bottomAlpha: number; // 0-100
+  noiseIntensity: number; // 0-100
+  sheenIntensity: number; // 0-100
+}
+
+export interface ThemeConfig {
+  name: string;
+  author?: string;
+  is_light_theme: boolean;
+  prefer_key_border: boolean;
+  lock_key_border: boolean;
+  keyShape: KeyShape;
+  exportCornerRadius?: boolean;
+  borderWidth: BorderWidthOption;
+  colors: ThemeColors;
+  texture: ThemeTextureConfig;
+}
+
+export interface ManualOverrides {
+  metadata?: string;
+  styleSheet?: string;
+  borders?: string;
+}
+
+export interface SavedTheme {
+  uid: string;
+  savedAt: number;
+  config: ThemeConfig;
+  manualOverrides?: ManualOverrides;
+}
+
+export interface ThemePreset {
+  id: string;
+  name: string;
+  category: Exclude<PresetCategory, 'Todos'>;
+  subtitle: string;
+  config: ThemeConfig;
+}
+
+export type AuditStatus = 'pass' | 'warn' | 'fail';
+
+export interface AuditCheck {
+  id: string;
+  title: string;
+  detail: string;
+  status: AuditStatus;
+  category: 'Metadatos' | 'Colores ARGB' | 'CSS Nativo' | 'Selectores' | 'Estructura ZIP' | 'Contraste';
+}
+
+export interface ColorFieldMeta {
+  key: keyof ThemeColors;
+  label: string;
+  hint: string;
+  group: 'Superficies' | 'Teclas' | 'Tipografía y Bordes';
+}
