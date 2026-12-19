@@ -202,21 +202,63 @@ function deriveAccentPressedHex(config: ThemeConfig): string {
   return tokenToGboardHex(makeToken(hex, accent.alpha));
 }
 
+function rgbToHex6(rgb: { r: number; g: number; b: number }): string {
+  return (
+    '#' +
+    [rgb.r, rgb.g, rgb.b]
+      .map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
+
+function toSolidOpaqueHex(
+  token: { hex: string; alpha: number },
+  backdropHex: string
+): string {
+  if (token.alpha >= 100) {
+    return tokenToGboardHex(token);
+  }
+  return rgbToHex6(compositeTokenOverBg(token, backdropHex));
+}
+
 function resolvePalette(config: ThemeConfig) {
   const c = config.colors;
-  const baseBg = tokenToGboardHex(c.color_base_bg);
-  const barBg = tokenToGboardHex(c.color_bar_bg);
-  const panelBg = tokenToGboardHex(c.color_panel_bg);
-  const popupBg = tokenToGboardHex(c.color_popup_bg);
-  const keyBg = tokenToGboardHex(c.color_key_bg);
-  const keyPressed = tokenToGboardHex(c.color_key_pressed);
-  const keyAction = tokenToGboardHex(c.color_key_action);
-  const accent = tokenToGboardHex(c.color_accent);
-  const accentPressed = deriveAccentPressedHex(config);
-  const text = tokenToGboardHex(c.color_text);
-  const textSec = tokenToGboardHex(c.color_text_sec);
-  const border = tokenToGboardHex(c.color_border);
+  const isSolidTheme = c.color_base_bg.alpha >= 100;
+  const solidBackdrop = tokenToGboardHex(makeToken(c.color_base_bg.hex, 100));
+
+  const formatSurface = (tok: { hex: string; alpha: number }) =>
+    isSolidTheme ? toSolidOpaqueHex(tok, solidBackdrop) : tokenToGboardHex(tok);
+
+  const baseBg = formatSurface(c.color_base_bg);
+  const barBg = formatSurface(c.color_bar_bg);
+  const panelBg = formatSurface(c.color_panel_bg);
+  const popupBg = formatSurface(c.color_popup_bg);
+  const keyBg = formatSurface(c.color_key_bg);
+  const keyPressed = formatSurface(c.color_key_pressed);
+  const keyAction = formatSurface(c.color_key_action);
+  const accent = formatSurface(c.color_accent);
+  const accentPressed = isSolidTheme
+    ? toSolidOpaqueHex(
+        makeToken(deriveAccentPressedHex(config).slice(-6), c.color_accent.alpha),
+        solidBackdrop
+      )
+    : deriveAccentPressedHex(config);
+  const text = formatSurface(c.color_text);
+  const textSec = formatSurface(c.color_text_sec);
+  const border = formatSurface(c.color_border);
   const accentOnColor = getReadableOnColor(c.color_accent.hex);
+
+  // Ensure sticker icon always contrasts strongly against sticker button background (keyBg)
+  const keyBgBaseHex = isSolidTheme
+    ? keyBg
+    : rgbToHex6(compositeTokenOverBg(c.color_key_bg, solidBackdrop));
+  const textOverKeyRatio = getContrastRatio(
+    hexToRgb(c.color_text.hex),
+    hexToRgb(keyBgBaseHex)
+  );
+  const stickerIcon =
+    textOverKeyRatio >= 4.5 ? text : getReadableOnColor(keyBgBaseHex);
 
   return {
     baseBg,
@@ -232,6 +274,7 @@ function resolvePalette(config: ThemeConfig) {
     textSec,
     border,
     accentOnColor,
+    stickerIcon,
   };
 }
 
@@ -285,21 +328,22 @@ export function generateVariablesCss(config: ThemeConfig): string {
 }
 
 /**
- * Exact style_sheet_md2.css schema based on working PixelBoard v1.4.2 reference.
- * All @def variables resolve directly to literal #RRGGBB / #AARRGGBB or bare numbers
- * (zero chained @def declarations, plain ASCII comments, LF line endings).
+ * Literal Catppuccin PixelBoard v1.4.2 style_sheet_md2.css rules and selectors,
+ * replacing only @def hex values (all resolved directly to literal #RRGGBB / #AARRGGBB,
+ * zero chained @def, plain ASCII comments, LF line endings).
  */
 export function generateStyleSheetMd2Css(config: ThemeConfig): string {
   const p = resolvePalette(config);
   const cornerRadius = getCornerRadiusNum(config.keyShape);
-  const spaceBarRadius = config.keyShape === 'rectangular' ? 2 : 30;
   const useTexture = Boolean(config.texture.enabled);
 
   const lines: string[] = [
     `@def color_header ${p.barBg};`,
     `@def color_base ${p.baseBg};`,
     `@def color_icon_action ${p.accentOnColor};`,
+    `/* This value is not used for action key background, since it is special on material theme. */`,
     `@def color_state_action_pressed ${p.accentPressed};`,
+    `/* This value is not used for action key background, since it is special on material theme. */`,
     `@def color_state_action ${p.accent};`,
     `@def color_state_action_popup_pressed ${p.accentPressed};`,
     `@def color_state_action_popup ${p.accent};`,
@@ -309,14 +353,17 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def color_label ${p.text};`,
     `@def color_emoji_handwriting_hint_label ${p.textSec};`,
     `@def color_label_secondary ${p.textSec};`,
+    `/* Undocumented */`,
     `@def color_label_dynamic ${p.text};`,
     `@def color_label_header_active ${p.text};`,
     `@def color_label_header_inactive ${p.textSec};`,
+    `/* Undocumented */`,
     `@def color_state_label_candidate_selected ${p.accentOnColor};`,
+    `/* Undocumented */`,
     `@def color_state_label_candidate ${p.text};`,
     `@def color_popup_label ${p.text};`,
     `@def color_state_popup_label_pressed ${p.accentOnColor};`,
-    `@def default_popup_item_color_pressed ${p.keyPressed};`,
+    `@def default_popup_item_color_pressed ${p.accent};`,
     `@def color_label_left_panel ${p.text};`,
     `@def color_label_function_key ${p.text};`,
     `@def color_label_space_key ${p.textSec};`,
@@ -329,32 +376,41 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def color_state_key_transparent ${p.baseBg};`,
     `@def color_state_space_bar_pressed ${p.keyPressed};`,
     `@def color_state_space_bar ${p.keyBg};`,
+    `/* Undocumented */`,
     `@def color_state_dashboard_mask_pressed ${p.keyPressed};`,
+    `/* Undocumented */`,
     `@def color_state_dashboard_mask ${p.keyBg};`,
     `@def color_keyboard_separator ${p.baseBg};`,
     `@def color_keyboard_separator_numpad ${p.baseBg};`,
-    `@def color_keyboard_top_separator ${p.border};`,
+    `@def color_keyboard_top_separator ${p.keyBg};`,
+    `/* Undocumented */`,
     `@def color_candidate_separator ${p.textSec};`,
+    `/* Undocumented */`,
     `@def color_candidate_panel_separator ${p.baseBg};`,
     `@def color_key_paging_scrollbar ${p.keyBg};`,
     `@def color_key_paging_scrollbar_background ${p.baseBg};`,
-    `@def color_state_popup_item_pressed ${p.keyPressed};`,
+    `/* Revisit */`,
+    `@def color_state_popup_item_pressed ${p.accent};`,
     `@def color_popup_background ${p.popupBg};`,
     `@def color_state_access_point_item_background ${p.keyBg};`,
     `@def color_access_points_menu_background ${p.panelBg};`,
+    `/* Revisit */`,
     `@def color_generic_extension_background_activated ${p.keyAction};`,
     `@def color_generic_extension_background ${p.keyAction};`,
     `@def color_access_point_panel_item_background ${p.keyBg};`,
     `@def color_access_points_panel_background ${p.panelBg};`,
     `@def color_background_text_editing_body ${p.baseBg};`,
     `@def color_background_text_editing_separator ${p.textSec};`,
+    `/* Undocumented */`,
     `@def color_label_text_editing_unactivate_key ${p.textSec};`,
     `@def color_keyboard_editing_overlay ${p.panelBg};`,
     `@def color_keyboard_editing_button ${p.keyBg};`,
     `@def color_keyboard_editing_edge_disabled ${p.textSec};`,
     `@def color_state_prime_header_tab_pressed ${p.keyPressed};`,
     `@def color_notice_text ${p.textSec};`,
+    `/* Override pre-defined variable definition */`,
     `@def default_background_corner_radius ${cornerRadius};`,
+    `/* GIF rules */`,
     `@def color_state_gif_category_text_selected ${p.accent};`,
     `@def color_state_gif_category_text ${p.accent};`,
     `@def color_expression_category_inactive ${p.textSec};`,
@@ -362,12 +418,14 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def color_state_gif_category_background ${p.panelBg};`,
     `@def color_gif_search_bar_query ${p.text};`,
     `@def color_gif_search_bar_query_hint ${p.textSec};`,
-    `@def color_sticker_btn_background ${p.text};`,
-    `@def color_sticker_icon ${p.text};`,
+    `/* Sticker */`,
+    `@def color_sticker_btn_background ${p.keyBg};`,
+    `@def color_sticker_icon ${p.stickerIcon};`,
     `@def color_sticker_accent_icon ${p.accentOnColor};`,
     `@def color_expression_footer_background ${p.panelBg};`,
     `@def color_expression_corpus_selector_background_active ${p.accent};`,
     `@def internal_space_branding_color ${p.textSec};`,
+    `/* begin of pill shaped key colors */`,
     `@def default_action_key_background_color ${p.accent};`,
     `@def default_action_key_background_color_pressed ${p.accentPressed};`,
     `@def default_pill_shaped_key_color ${p.keyAction};`,
@@ -381,12 +439,13 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '',
     '.space_bar:pressed {',
     '  background_color: @default_borderless_space_bar_color_pressed;',
-    `  background_corner_radius: ${spaceBarRadius};`,
+    '  background_corner_radius: 30;',
     '}',
     '.space_bar {',
     '  background_color: @default_borderless_space_bar_color;',
-    `  background_corner_radius: ${spaceBarRadius};`,
+    '  background_corner_radius: 30;',
     '}',
+    '/* end of pill shaped key colors */',
     '.keyboard-body-area.for-floating-keyboard-handle {',
     '  background_color: @color_base;',
     '  background_shape: square;',
@@ -399,7 +458,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  color: @web_color_accent;',
     '}',
     '.translate.language.bg {',
-    '  background_color: @color_expression_footer_background;',
+    '  background_color: @web_color_key_bg;',
     '}',
     '.translate.queryholder {',
     '  background_color: @web_color_bg;',
@@ -412,7 +471,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  color: @web_color_label;',
     '}',
     '.translate.language-selection.background {',
-    '  background_color: @color_expression_footer_background;',
+    '  background_color: @web_color_key_bg;',
     '}',
     '.translate.language.separator {',
     '  background_color: @web_color_accent;',
@@ -439,15 +498,15 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  alpha: 1;',
     '}',
     '.keyboard-clipboard-item {',
-    '  background_color: @color_expression_footer_background;',
+    '  background_color: @web_color_key_bg;',
     '  alpha: 1;',
     '}',
     '.keyboard-clipboard-popup {',
-    '  background_color: @color_popup_background;',
+    '  background_color: @web_color_key_bg;',
     '  alpha: 1;',
     '}',
     '.keyboard-clipboard-tooltip {',
-    '  background_color: @color_popup_background;',
+    '  background_color: @web_color_key_bg;',
     '  alpha: 1;',
     '}',
     '.bitmoji-card-action-btn,',
@@ -591,7 +650,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '.corpus-selector:selected {',
     '  background_color: @web_color_accent;',
     '}',
-    '/* Searchbar colors */',
+    '/* begin of searchbar color */',
     '.expression-search-query,',
     '.expression-search-entry-hint,',
     '.expression-search-softkey-icon,',
@@ -607,28 +666,29 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '.label.for-expression-search {',
     '  color: @color_label;',
     '  background_color: @web_color_key_bg;',
-    '  hint_color: @color_label_secondary;',
+    '  hint_color: @web_color_label;',
     '  alpha: 1;',
     '}',
     '.expression-search-result-box,',
     '.expression-search-box,',
     '.search-candidate-divider,',
     '.expression-search-container {',
-    '  background_color: @color_expression_footer_background;',
+    '  background_color: @web_color_key_bg;',
     '  color: @web_color_label;',
-    '  hint_color: @color_label_secondary;',
+    '  hint_color: @web_color_label;',
     '}',
     '.search-candidate-divider {',
-    '  color: @color_label_secondary;',
+    '  color: @web_color_label;',
     '  alpha: 0.3;',
     '}',
+    '/* end of searchbar color */',
     '.corpus-selector,',
     '.icon.for-corpus-selector.deactive:pressed,',
     '.icon.for-corpus-selector.active {',
     '  color: @color_icon_action;',
     '  alpha: 1;',
     '}',
-    '/* Common keyboard areas */',
+    '/* Color common */',
     '.keyboard-body-area {',
     '  background_color: @color_base;',
     ...(useTexture
@@ -642,11 +702,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  background_corner_radius_top_left: 0;',
     '  background_corner_radius_top_right: 0;',
     '}',
-    '.keyboard-base-area {',
-    '  background_shape: rectangle;',
-    '  background_color: @color_base;',
-    '  color: @color_base;',
-    '}',
+    '.keyboard-base-area,',
     '.keyboard-header-area,',
     '.candidates-area,',
     '.candidates-area.expanded {',
@@ -676,7 +732,8 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '}',
     '.keyboard-header-area,',
     '.keyboard-clipboard-offoverlay,',
-    '.keyboard-header-area.for-handwriting {',
+    '.keyboard-header-area.for-handwriting,',
+    '.popup {',
     '  background_color: @color_header;',
     '}',
     '.label,',
@@ -708,11 +765,13 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '.icon.for-action-key:pressed,',
     '.icon.for-action-key {',
     '  color: @color_icon_action;',
+    '  background_color: @color_icon_action;',
     '  alpha: 1;',
     '}',
     '.icon.for-action-key.for-action-default-key:pressed,',
     '.icon.for-action-key.for-action-default-key {',
     '  color: @color_icon_action;',
+    '  background_color: @color_icon_action;',
     '  alpha: 1;',
     '}',
     '.label.for-emoji-handwriting-hint {',
@@ -768,7 +827,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  background_color: @color_state_key_dark;',
     '}',
     '.keytop.for-numpad-big-panel:pressed {',
-    '  background_color: @web_color_secondary_key_bg_pressed;',
+    '  background_color: @web_color_secondary_key_bg;',
     '}',
     '.keytop.for-candidate-key:pressed {',
     '  background_color: @web_color_accent;',
@@ -826,10 +885,12 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '}',
     '.sticker-accent-btn.for-sticker-keyboard {',
     '  background_color: @color_state_action;',
-    '  color: @color_sticker_accent_icon;',
     '}',
     '.sticker-accent-btn.for-sticker-keyboard:pressed {',
     '  background_color: @color_state_action_pressed;',
+    '}',
+    '.sticker-accent-btn.for-sticker-keyboard {',
+    '  color: @color_sticker_accent_icon;',
     '}',
     '.label.for-query {',
     '  color: @color_gif_search_bar_query;',
@@ -858,6 +919,8 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '}',
     '.scrollbar.horizontal.for-key-paging {',
     '  color: @color_key_paging_scrollbar;',
+    '}',
+    '.scrollbar.horizontal.for-key-paging {',
     '  background_color: @color_key_paging_scrollbar_background;',
     '}',
     '.icon.access-point-item {',
@@ -937,7 +1000,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '.popup {',
     '  background_color: @color_popup_background;',
     '}',
-    '/* Material specific */',
+    '/* material specific */',
     '.keytop.for-numpad-big-panel-holder {',
     '  background_color: @web_color_secondary_key_bg;',
     '  padding_ratio_left: 0;',
@@ -986,7 +1049,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '.popup_v2 {',
     '  background_color: @color_popup_background;',
     '}',
-    '/* Pill shaped keys */',
+    '/* begin of pill shaped key */',
     '.keytop.for-space-bar {',
     '  background_shape: rectangle;',
     '}',
@@ -1003,9 +1066,10 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  background_color: @default_borderless_space_bar_color;',
     '}',
     '.keytop.pill-shaped > .keytop.for-space-bar:pressed,',
-    '.keytop.pill-shaped-tall:pressed {',
+    '.keytop.pill-shaped-tall {',
     '  background_color: @default_borderless_space_bar_color_pressed;',
     '}',
+    '/* end of pill shaped key */',
     '',
   ];
 
@@ -1013,48 +1077,21 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
 }
 
 /**
- * Exact style_sheet_md2_border.css schema (BORDER flavor).
- * All @def variables resolve directly to literal hex (zero chained @def).
+ * Literal Catppuccin PixelBoard v1.4.2 style_sheet_md2_border.css (BORDER flavor),
+ * replacing only @def hex values (all resolved directly to literal hex, zero chained @def).
  */
 export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
   const p = resolvePalette(config);
   const cornerRadius = getCornerRadiusNum(config.keyShape);
   const edgeWidth = parseEdgeWidthNum(config);
-  const edgeColor = edgeWidth > 0 ? p.border : p.keyBg;
+  const edgeColor = edgeWidth > 0 ? p.border : '@web_color_key_bg';
+  const darkEdgeColor =
+    edgeWidth > 0 ? p.border : '@web_color_secondary_key_bg';
 
   const lines: string[] = [
-    '/* MD2 border variables */',
-    `@def color_state_border_key_action_pressed ${p.keyPressed};`,
-    `@def color_state_border_key_action ${p.keyBg};`,
-    `@def color_label_space_key ${p.textSec};`,
-    `@def color_state_key_pressed ${p.keyPressed};`,
-    `@def color_state_key ${p.keyBg};`,
-    `@def color_state_key_dark_pressed ${p.keyPressed};`,
-    `@def color_state_key_dark ${p.keyAction};`,
-    `@def internal_space_branding_color ${p.textSec};`,
-    `@def default_bordered_key_dark_color_pressed ${p.keyPressed};`,
-    `@def default_bordered_key_dark_color ${p.keyAction};`,
-    `@def default_bordered_key_color_pressed ${p.keyPressed};`,
-    `@def default_bordered_key_color ${p.keyBg};`,
-    `@def default_pill_shaped_key_color ${p.keyAction};`,
-    `@def default_pill_shaped_key_color_pressed ${p.keyPressed};`,
-    `@def default_pill_shaped_key_label_color ${p.text};`,
-    `@def default_pill_shaped_key_label_color_pressed ${p.text};`,
-    '',
     '.keytop {',
     '  elevation: 0;',
     '  shadow_color: @web_color_key_bg;',
-    '  padding_ratio_left: 1;',
-    '  padding_ratio_top: 1;',
-    '  padding_ratio_right: 1;',
-    '  padding_ratio_bottom: 1;',
-    `  edge_color: ${edgeColor};`,
-    `  edge_width: ${edgeWidth};`,
-    '}',
-    '.keytop:pressed {',
-    `  edge_color: ${edgeColor};`,
-    '  shadow_color: @web_color_key_bg_pressed;',
-    '  elevation: 0;',
     '}',
     '.keytop.for-candidate-key,',
     '.keytop.for-dashboard-key,',
@@ -1068,16 +1105,40 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
     '  background_color: @web_color_secondary_key_bg;',
     '}',
     '.keytop.transparent:pressed {',
-    '  background_color: @web_color_secondary_key_bg_pressed;',
-    '  shadow_color: @web_color_secondary_key_bg_pressed;',
+    '  background_color: @web_color_secondary_key_bg;',
+    '  shadow_color: @web_color_secondary_key_bg;',
     '  elevation: 0;',
     '  alpha: 0.4;',
+    '}',
+    '/* MD2 */',
+    `@def color_state_border_key_action_pressed ${p.keyPressed};`,
+    `@def color_state_border_key_action ${p.keyBg};`,
+    `@def color_label_space_key ${p.textSec};`,
+    `@def color_state_key_pressed ${p.keyPressed};`,
+    `@def color_state_key ${p.keyBg};`,
+    '/* temp */',
+    `@def color_state_key_dark_pressed ${p.keyPressed};`,
+    `@def color_state_key_dark ${p.keyAction};`,
+    `@def internal_space_branding_color ${p.textSec};`,
+    `@def default_bordered_key_dark_color_pressed ${p.keyPressed};`,
+    `@def default_bordered_key_dark_color ${p.keyAction};`,
+    `@def default_bordered_key_color_pressed ${p.keyPressed};`,
+    `@def default_bordered_key_color ${p.keyBg};`,
+    '/* begin of pill shaped key */',
+    `@def default_pill_shaped_key_color ${p.keyAction};`,
+    `@def default_pill_shaped_key_color_pressed ${p.keyPressed};`,
+    `@def default_pill_shaped_key_label_color ${p.text};`,
+    `@def default_pill_shaped_key_label_color_pressed ${p.text};`,
+    '/* end of pill shaped key colors */',
+    '.keytop,',
+    '.keytop.for-numpad-big-panel {',
+    '  elevation: 0;',
+    '  shadow_color: @web_color_key_bg;',
     '}',
     '.keytop.for-space-bar {',
     `  background_corner_radius: ${cornerRadius};`,
     '  background_shape: rectangle;',
     `  edge_color: ${edgeColor};`,
-    `  edge_width: ${edgeWidth};`,
     '  shadow_color: @web_color_key_bg;',
     '  elevation: 0;',
     '}',
@@ -1085,14 +1146,26 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
     '  background_shape: rectangle;',
     `  background_corner_radius: ${cornerRadius};`,
     `  edge_color: ${edgeColor};`,
+    '  shadow_color: @web_color_key_bg;',
+    '  elevation: 0;',
+    '}',
+    '.keytop {',
+    '  padding_ratio_left: 1;',
+    '  padding_ratio_top: 1;',
+    '  padding_ratio_right: 1;',
+    '  padding_ratio_bottom: 1;',
+    '  shadow_color: @web_color_key_bg;',
+    '  elevation: 0;',
     `  edge_width: ${edgeWidth};`,
-    '  shadow_color: @web_color_key_bg_pressed;',
+    '}',
+    '.keytop:pressed {',
+    `  edge_color: ${edgeColor};`,
+    '  shadow_color: @web_color_key_bg;',
     '  elevation: 0;',
     '}',
     '.keytop.dark,',
     '.keytop.for-action-key {',
-    `  edge_color: ${edgeColor};`,
-    `  edge_width: ${edgeWidth};`,
+    `  edge_color: ${darkEdgeColor};`,
     '  shadow_color: @web_color_secondary_key_bg;',
     '  elevation: 0;',
     '}',
@@ -1136,8 +1209,8 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
     '}',
     '.keytop.dark.for-scrollable-key-holder.for-numpad:pressed,',
     '.keytop.for-scrollable-key-holder.for-numpad:pressed {',
-    '  background_color: @web_color_secondary_key_bg_pressed;',
-    '  shadow_color: @web_color_secondary_key_bg_pressed;',
+    '  background_color: @web_color_secondary_key_bg;',
+    '  shadow_color: @web_color_secondary_key_bg;',
     '  elevation: 0;',
     '}',
     '.icon.for-action-key:pressed,',
@@ -1170,7 +1243,7 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
     '  shadow_color: @web_color_accent;',
     '  elevation: 0;',
     '}',
-    '/* Pill shaped action keys */',
+    '/* begin of pill shaped key */',
     '.keytop.pill-shaped > .keytop.for-action-key,',
     '.keytop.pill-shaped > .keytop.for-action-key.for-action-default-key {',
     '  background_color: @web_color_accent;',
@@ -1179,6 +1252,7 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
     '.keytop.pill-shaped > .keytop.for-action-key.for-action-default-key:pressed {',
     '  background_color: @web_color_accent_pressed;',
     '}',
+    '/* end of pill shaped key */',
     '',
   ];
 
@@ -1186,7 +1260,7 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
 }
 
 /**
- * Exact roundedkeys_patch_border.css schema (BORDER flavor rounded keys patch).
+ * Literal Catppuccin roundedkeys_patch_border.css (BORDER flavor rounded keys patch).
  */
 export function generateRoundedKeysPatchCss(config: ThemeConfig): string {
   const radius = getCornerRadiusNum(config.keyShape);

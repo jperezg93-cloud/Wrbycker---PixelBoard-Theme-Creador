@@ -133,6 +133,8 @@ export function makeToken(hex: string, alpha: number): ColorToken {
  * Generates a readable accent foreground (dark or light) based on luminance.
  */
 export function getReadableOnColor(hex: string): string {
-  const lum = relativeLuminance(hexToRgb(hex));
-  return lum > 0.45 ? '#121216' : '#FFFFFF';
+  const bg = hexToRgb(hex);
+  const darkRatio = getContrastRatio(hexToRgb('#121216'), bg);
+  const lightRatio = getContrastRatio(hexToRgb('#FFFFFF'), bg);
+  return darkRatio >= lightRatio ? '#121216' : '#FFFFFF';
 }
