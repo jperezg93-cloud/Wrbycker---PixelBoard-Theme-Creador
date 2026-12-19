@@ -2,7 +2,9 @@
 
 Estudio profesional e instalable (PWA) para diseñar, previsualizar, auditar y exportar temas individuales (`.zip`) y colecciones multi-tema (`.pack`) 100% compatibles con **PixelBoard** y **Gboard** (formato **Rboard v3**), incluyendo soporte completo para **temas translúcidos** y **teclas redondeadas**.
 
-Creado por **Jael · wrbycker** para impulsar de nuevo la comunidad de temas de PixelBoard.
+PixelBoard Studio nace de un proyecto que dejó de actualizarse, pero cuya utilidad sigue vigente. Como usuario de este teclado, decidí recuperar aquella idea, desarrollarla y devolverla gratuitamente a la comunidad.
+
+**Creado por Jael · WrBycker.**
 
 > «No porque se haga igual, va a ser igual.»
 

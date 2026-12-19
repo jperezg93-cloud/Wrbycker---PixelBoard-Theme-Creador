@@ -182,7 +182,7 @@ function deriveAccentPressedARGB(config: ThemeConfig): string {
   const accent = config.colors.color_accent;
   const { r, g, b } = hexToRgb(accent.hex);
   const onColor = getReadableOnColor(accent.hex);
-  const delta = onColor === '#0B0C10' ? -28 : 24;
+  const delta = onColor === '#121216' ? -28 : 24;
   const clampByte = (v: number) => Math.max(0, Math.min(255, v));
   const hex =
     '#' +
@@ -228,6 +228,8 @@ export function generateStyleSheetCss(config: ThemeConfig): string {
     `@def color_key_pressed ${tokenToARGB(c.color_key_pressed)};`,
     `@def color_key_action ${tokenToARGB(c.color_key_action)};`,
     `@def color_accent ${tokenToARGB(c.color_accent)};`,
+    `@def color_state_action @color_accent;`,
+    `@def color_action_key_background @color_accent;`,
     `@def color_accent_pressed ${accentPressedARGB};`,
     `@def color_accent_text ${accentTextARGB};`,
     `@def color_gesture_trail ${gestureTrailARGB};`,
@@ -319,7 +321,7 @@ export function generateStyleSheetCss(config: ThemeConfig): string {
     ...(exportRadius ? [`  background_corner_radius: ${radii.action};`] : []),
     '}',
     '',
-    '.key.action {',
+    '.key.action, .key.action:not(:pressed) {',
     '  background_color: @color_accent;',
     ...(exportRadius ? [`  background_corner_radius: ${radii.action};`] : []),
     '}',
@@ -369,6 +371,10 @@ export function generateStyleSheetCss(config: ThemeConfig): string {
     '}',
     '',
     '.icon.action {',
+    '  color: @color_accent_text;',
+    '}',
+    '',
+    '.key.action .icon {',
     '  color: @color_accent_text;',
     '}',
     '',
@@ -625,13 +631,13 @@ export function auditRboardTheme(
   // 4. All 22 mandatory + 8 enhanced PixelBoard selectors present
   const missingMandatory = MANDATORY_SELECTORS.filter((sel) => {
     const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(^|[\\s,])${escaped}\\s*\\{`, 'm');
+    const regex = new RegExp(`(^|[\\s,])${escaped}(?=\\s*[,{])`, 'm');
     return !regex.test(withoutComments);
   });
 
   const presentEnhanced = ENHANCED_PIXELBOARD_SELECTORS.filter((sel) => {
     const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(^|[\\s,])${escaped}\\s*\\{`, 'm');
+    const regex = new RegExp(`(^|[\\s,])${escaped}(?=\\s*[,{])`, 'm');
     return regex.test(withoutComments);
   });
 

@@ -169,7 +169,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-slate-400">
+            <span className="min-w-0 flex-1 text-xs leading-snug text-slate-400 break-words">
               Bloquear cambio de bordes{' '}
               <span className="font-mono text-[10px] text-slate-500">
                 lock_key_border
@@ -187,8 +187,8 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
               }`}
             >
               <span
-                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${
-                  config.lock_key_border ? 'translate-x-4.5' : 'translate-x-0.5'
+                className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${
+                  config.lock_key_border ? 'translate-x-4' : 'translate-x-0'
                 }`}
               />
             </button>
@@ -221,8 +221,12 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
               ))}
             </div>
             <div className="mt-2.5 flex items-center justify-between gap-3">
-              <span className="text-[11px] text-slate-400">
-                Exportar <span className="font-mono text-slate-300">background_corner_radius</span> en CSS
+              <span className="min-w-0 flex-1 text-[11px] leading-snug text-slate-400 break-words">
+                Exportar{' '}
+                <span className="font-mono text-slate-300 break-all">
+                  background_corner_radius
+                </span>{' '}
+                en CSS
               </span>
               <button
                 type="button"
@@ -236,8 +240,8 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${
-                    exportRadius ? 'translate-x-4.5' : 'translate-x-0.5'
+                  className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${
+                    exportRadius ? 'translate-x-4' : 'translate-x-0'
                   }`}
                 />
               </button>
@@ -308,13 +312,13 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
       {/* Textura Canvas PNG (Renderizado Android sin backdrop-filter) */}
       <section className="p-5 border-b border-white/8">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <Layers className="h-4 w-4 text-teal-300 shrink-0" />
-            <div>
+            <div className="min-w-0 flex-1">
               <h2 className="text-sm font-semibold text-white">
                 Vidrio esmerilado nativo (PNG)
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 break-words">
                 Genera <span className="font-mono">bg_texture.png</span> sin{' '}
                 <span className="font-mono">backdrop-filter</span>
               </p>
@@ -332,8 +336,8 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
             }`}
           >
             <span
-              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${
-                config.texture.enabled ? 'translate-x-4.5' : 'translate-x-0.5'
+              className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${
+                config.texture.enabled ? 'translate-x-4' : 'translate-x-0'
               }`}
             />
           </button>

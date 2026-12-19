@@ -93,6 +93,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
   const [pinPopup, setPinPopup] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [popupKey, setPopupKey] = useState<string | null>(null);
+  const [wallpaperBroken, setWallpaperBroken] = useState(false);
   const [typedText, setTypedText] = useState(
     'Probando mi tema Rboard v3 en vivo'
   );
@@ -161,6 +162,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
+        setWallpaperBroken(false);
         onUploadWallpaper(reader.result);
         setBackdrop('photo');
       }
@@ -269,13 +271,17 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
         >
           {/* Backdrop layer */}
           {backdrop === 'photo' && (
-            <div className="absolute inset-0">
-              <img
-                src={activeWallpaper}
-                alt="Fondo de pantalla fotográfico de prueba"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0C142B] via-[#1B3A4B] to-[#0B0E17]">
+              {!wallpaperBroken && (
+                <img
+                  src={activeWallpaper}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  onError={() => setWallpaperBroken(true)}
+                  className="h-full w-full object-cover"
+                />
+              )}
               <div className="absolute inset-0 bg-black/15" />
             </div>
           )}
@@ -296,13 +302,13 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
           <div className="relative z-10 flex h-full min-h-[596px] flex-col justify-between">
             {/* Android Status Bar */}
             <div
-              className={`flex items-center justify-between px-6 pt-3 pb-2 text-[11px] font-medium tabular-nums ${
+              className={`relative flex items-center justify-between px-4 pt-3 pb-2 text-[11px] font-medium tabular-nums ${
                 isLightBackdrop ? 'text-slate-900' : 'text-white/90'
               }`}
             >
-              <span>16:52</span>
-              <span className="h-3.5 w-3.5 rounded-full bg-black/90 ring-1 ring-white/15" />
-              <span>5G · 92%</span>
+              <span className="whitespace-nowrap shrink-0">16:52</span>
+              <span className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 h-3.5 w-3.5 rounded-full bg-black/90 ring-1 ring-white/15" />
+              <span className="whitespace-nowrap shrink-0">5G · 92%</span>
             </div>
 
             {/* Simulated upper screen area */}
@@ -341,11 +347,14 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
               )}
 
               {backdrop === 'photo' && (
-                <div className="mb-auto pt-8 text-center text-white drop-shadow">
+                <div className="mb-auto pt-8 px-4 text-center text-white drop-shadow">
                   <p className="text-4xl font-semibold tracking-tight tabular-nums">
                     16:52
                   </p>
-                  <p className="mt-1 text-xs text-white/80">
+                  <p className="mt-1.5 text-xs font-medium text-white/85">
+                    Fondo de pantalla fotográfico de prueba
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-white/65">
                     Transparencia real sin backdrop-filter
                   </p>
                 </div>

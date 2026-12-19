@@ -599,31 +599,39 @@ export default function App() {
           </div>
 
           {/* Quiet Creator Footer */}
-          <footer className="mt-auto border-t border-white/8 px-4 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src="./brand/wrbycker-logo.jpg"
-                alt="Logo wrbycker"
-                referrerPolicy="no-referrer"
-                className="h-7 w-7 rounded-md object-cover border border-white/10 shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="text-slate-300 font-medium truncate">
-                  Jael · wrbycker
-                </p>
-                <p className="text-[11px] italic text-slate-500 truncate">
-                  «No porque se haga igual, va a ser igual.»
-                </p>
+          <footer className="mt-auto border-t border-white/8 px-4 lg:px-8 py-5 flex flex-col gap-3 text-xs text-slate-500">
+            <p className="max-w-2xl leading-relaxed text-slate-400">
+              PixelBoard Studio nace de un proyecto que dejó de actualizarse,
+              pero cuya utilidad sigue vigente. Como usuario de este teclado,
+              decidí recuperar aquella idea, desarrollarla y devolverla
+              gratuitamente a la comunidad.
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src="./brand/wrbycker-logo.jpg"
+                  alt="Logo wrbycker"
+                  referrerPolicy="no-referrer"
+                  className="h-7 w-7 rounded-md object-cover border border-white/10 shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-slate-300 font-medium truncate">
+                    Creado por Jael · WrBycker.
+                  </p>
+                  <p className="text-[11px] italic text-slate-500 truncate">
+                    «No porque se haga igual, va a ser igual.»
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setCreatorOpen(true)}
-              className="text-xs font-medium text-slate-300 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Acerca de y Guía Android
-            </button>
+              <button
+                type="button"
+                onClick={() => setCreatorOpen(true)}
+                className="text-xs font-medium text-slate-300 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Acerca de y Guía Android
+              </button>
+            </div>
           </footer>
         </section>
       </main>

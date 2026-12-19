@@ -87,6 +87,18 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
         <div className="max-h-[70vh] overflow-y-auto px-6 py-5">
           {tab === 'creator' ? (
             <div className="space-y-5">
+              <div className="rounded-lg border border-white/10 bg-[#0B0C10] px-4 py-3.5 space-y-2">
+                <p className="text-sm leading-relaxed text-slate-200">
+                  PixelBoard Studio nace de un proyecto que dejó de
+                  actualizarse, pero cuya utilidad sigue vigente. Como usuario
+                  de este teclado, decidí recuperar aquella idea, desarrollarla
+                  y devolverla gratuitamente a la comunidad.
+                </p>
+                <p className="text-xs font-semibold text-teal-300">
+                  Creado por Jael · WrBycker.
+                </p>
+              </div>
+
               <div className="space-y-3 text-sm leading-relaxed text-slate-300">
                 <p>
                   Soy Jael, desarrollador de software y creador digital. Fundé{' '}

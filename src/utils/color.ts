@@ -121,5 +121,5 @@ export function makeToken(hex: string, alpha: number): ColorToken {
  */
 export function getReadableOnColor(hex: string): string {
   const lum = relativeLuminance(hexToRgb(hex));
-  return lum > 0.45 ? '#0B0C10' : '#FFFFFF';
+  return lum > 0.45 ? '#121216' : '#FFFFFF';
 }
