@@ -42,10 +42,6 @@ Estudio profesional e instalable (PWA) para diseñar, previsualizar, auditar y e
 
 PixelBoard Studio nace de un proyecto que dejó de actualizarse, pero cuya utilidad sigue vigente. Como usuario de este teclado, decidí recuperar aquella idea, desarrollarla y devolverla gratuitamente a la comunidad.
 
-**Creado por Jael · WrBycker.**
-
-> «No porque se haga igual, va a ser igual.»
-
 ## Cómo importar tus temas en Android (PixelBoard / Gboard)
 
 1. Exporta tu diseño como `.zip` individual o acumula varios en `Mi_Coleccion.pack`.
@@ -83,3 +79,7 @@ npm run build
 ```
 
 Al subir el repositorio a GitHub y activar **Settings → Pages → Source: GitHub Actions**, el workflow incluido compila y publica la PWA automáticamente en HTTPS.
+
+---
+
+![WrBycker · Filosofía de creación. Creamos desde ambos lados de la experiencia. Construimos como desarrolladores, experimentamos como usuarios y perfeccionamos hasta encontrar el equilibrio entre intención, funcionalidad y satisfacción. Una filosofía. Múltiples formas de crear. Created by Jael · WrBycker](docs/firma-wrbycker.svg)
