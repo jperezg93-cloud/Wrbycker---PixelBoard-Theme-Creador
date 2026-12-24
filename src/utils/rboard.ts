@@ -191,7 +191,7 @@ function deriveAccentPressedHex(config: ThemeConfig): string {
   const accent = config.colors.color_accent;
   const { r, g, b } = hexToRgb(accent.hex);
   const onColor = getReadableOnColor(accent.hex);
-  const delta = onColor === '#121216' ? -24 : 24;
+  const delta = onColor === '#121216' ? 24 : -24;
   const clampByte = (v: number) => Math.max(0, Math.min(255, v));
   const hex =
     '#' +
@@ -473,11 +473,11 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '',
     '.space_bar:pressed {',
     '  background_color: @default_borderless_space_bar_color_pressed;',
-    '  background_corner_radius: 30;',
+    `  background_corner_radius: ${config.keyShape === 'expressive' ? 30 : cornerRadius};`,
     '}',
     '.space_bar {',
     '  background_color: @default_borderless_space_bar_color;',
-    '  background_corner_radius: 30;',
+    `  background_corner_radius: ${config.keyShape === 'expressive' ? 30 : cornerRadius};`,
     '}',
     '/* end of pill shaped key colors */',
     '.keyboard-body-area.for-floating-keyboard-handle {',
@@ -730,6 +730,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
           '  background_image: @bg_texture;',
           '  background_image_scale_mode: fill_horizontal;',
           '  background_image_gravity: bottom;',
+          '  background_image_tile_mode: disabled;',
         ]
       : []),
     '  background_shape: rectangle;',
@@ -761,6 +762,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
           '  background_image: @bg_texture;',
           '  background_image_scale_mode: fill_horizontal;',
           '  background_image_gravity: center;',
+          '  background_image_tile_mode: disabled;',
         ]
       : []),
     '}',
@@ -1100,7 +1102,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  background_color: @default_borderless_space_bar_color;',
     '}',
     '.keytop.pill-shaped > .keytop.for-space-bar:pressed,',
-    '.keytop.pill-shaped-tall {',
+    '.keytop.pill-shaped-tall:pressed {',
     '  background_color: @default_borderless_space_bar_color_pressed;',
     '}',
     '/* end of pill shaped key */',
@@ -1607,43 +1609,107 @@ export function auditRboardTheme(
           : 'pass',
   });
 
-  // 6. WCAG Contrast check (key label + Enter accent icon)
+  // 6. WCAG Contrast check (key, :pressed, popup, spacebar, Enter & accentPressed)
   const refBackdrop = config.is_light_theme ? '#E8ECF2' : '#12141A';
   const baseComposite = compositeTokenOverBg(
     config.colors.color_base_bg,
     refBackdrop
   );
-  const keyRgb = compositeTokenOverBg(
-    config.colors.color_key_bg,
-    `#${baseComposite.r.toString(16).padStart(2, '0')}${baseComposite.g.toString(16).padStart(2, '0')}${baseComposite.b.toString(16).padStart(2, '0')}`
-  );
-  const textRgb = compositeTokenOverBg(
-    config.colors.color_text,
-    `#${keyRgb.r.toString(16).padStart(2, '0')}${keyRgb.g.toString(16).padStart(2, '0')}${keyRgb.b.toString(16).padStart(2, '0')}`
-  );
+  const baseHex = rgbToHex6(baseComposite);
+
+  const keyRgb = compositeTokenOverBg(config.colors.color_key_bg, baseHex);
+  const keyHex = rgbToHex6(keyRgb);
+  const textRgb = compositeTokenOverBg(config.colors.color_text, keyHex);
   const ratio = getContrastRatio(textRgb, keyRgb);
+
+  const pressedRgb = compositeTokenOverBg(
+    config.colors.color_key_pressed,
+    baseHex
+  );
+  const pressedTextRgb = compositeTokenOverBg(
+    config.colors.color_text,
+    rgbToHex6(pressedRgb)
+  );
+  const pressedRatio = getContrastRatio(pressedTextRgb, pressedRgb);
+
+  const popupRgb = compositeTokenOverBg(config.colors.color_popup_bg, baseHex);
+  const popupTextRgb = compositeTokenOverBg(
+    config.colors.color_text,
+    rgbToHex6(popupRgb)
+  );
+  const popupRatio = getContrastRatio(popupTextRgb, popupRgb);
+
+  const spacebarTextRgb = compositeTokenOverBg(
+    config.colors.color_text_sec,
+    keyHex
+  );
+  const spacebarRatio = getContrastRatio(spacebarTextRgb, keyRgb);
 
   const accentHex = config.colors.color_accent.hex;
   const accentTextHex = getReadableOnColor(accentHex);
-  const accentRatio = getContrastRatio(
+  const accentRgb = compositeTokenOverBg(config.colors.color_accent, baseHex);
+  const accentRatio = getContrastRatio(hexToRgb(accentTextHex), accentRgb);
+
+  const accentPressedToken = makeToken(
+    deriveAccentPressedHex(config).slice(0, 7),
+    config.colors.color_accent.alpha
+  );
+  const accentPressedRgb = compositeTokenOverBg(accentPressedToken, baseHex);
+  const accentPressedRatio = getContrastRatio(
     hexToRgb(accentTextHex),
-    hexToRgb(accentHex)
+    accentPressedRgb
   );
 
+  const primaryPairs = [
+    { label: 'teclas', ratio },
+    { label: 'Enter', ratio: accentRatio },
+    { label: 'accentPressed', ratio: accentPressedRatio },
+  ];
+  const primaryMin = Math.min(...primaryPairs.map((p) => p.ratio));
+  const primaryLow = primaryPairs
+    .filter((p) => p.ratio < 4.5)
+    .map((p) => `${p.label} (${p.ratio.toFixed(2)}:1)`);
+
   const contrastStatus: AuditCheck['status'] =
-    ratio >= 4.5 ? 'pass' : ratio >= 3.0 ? 'warn' : 'fail';
+    primaryMin >= 4.5 ? 'pass' : primaryMin >= 3.0 ? 'warn' : 'fail';
 
   checks.push({
     id: 'wcag-contrast',
     category: 'Contraste',
-    title: `Legibilidad teclas (${ratio.toFixed(2)}:1) · Enter (${accentRatio.toFixed(2)}:1)`,
+    title: `Teclas (${ratio.toFixed(2)}:1) · Enter (${accentRatio.toFixed(2)}:1 / :pressed ${accentPressedRatio.toFixed(2)}:1)`,
     detail:
-      ratio >= 4.5
-        ? `Cumple WCAG AA en teclas y auto-contraste en .icon.for-action-key (${accentTextHex}).`
-        : ratio >= 3.0
-          ? 'Contraste aceptable para texto grande; considera oscurecer la base o aclarar el texto.'
-          : 'Contraste bajo: las etiquetas podrian ser dificiles de leer sobre el fondo.',
+      primaryLow.length === 0
+        ? `Cumple WCAG AA en teclas, Enter y accentPressed con auto-contraste (${accentTextHex}).`
+        : primaryMin >= 3.0
+          ? `Contraste justo (< 4.5:1) en: ${primaryLow.join(', ')}. Considera ajustar luminosidad.`
+          : `Contraste bajo (< 3.0:1) en: ${primaryLow.join(', ')}. Las etiquetas pueden resultar poco legibles.`,
     status: contrastStatus,
+  });
+
+  const statePairs = [
+    { label: ':pressed', ratio: pressedRatio },
+    { label: 'popup', ratio: popupRatio },
+    { label: 'spacebar', ratio: spacebarRatio },
+  ];
+  const statesMin = Math.min(...statePairs.map((p) => p.ratio));
+  const statesLow = statePairs
+    .filter((p) => p.ratio < 4.5)
+    .map((p) => `${p.label} (${p.ratio.toFixed(2)}:1)`);
+
+  const statesStatus: AuditCheck['status'] =
+    statesMin >= 4.5 ? 'pass' : statesMin >= 3.0 ? 'warn' : 'fail';
+
+  checks.push({
+    id: 'wcag-contrast-states',
+    category: 'Contraste',
+    title: `Estados :pressed (${pressedRatio.toFixed(2)}:1) · popup (${popupRatio.toFixed(2)}:1) · spacebar (${spacebarRatio.toFixed(2)}:1)`,
+    detail:
+      statesLow.length === 0
+        ? 'Cumple WCAG AA en teclas pulsadas (:pressed), burbuja popup y etiqueta de barra espaciadora.'
+        : statesMin >= 3.0
+          ? `Contraste justo (< 4.5:1) en: ${statesLow.join(', ')}.`
+          : `Contraste bajo (< 3.0:1) en: ${statesLow.join(', ')}. Ajusta fondo o texto para mantener legibilidad.`,
+    status: statesStatus,
   });
 
   return checks;
@@ -1698,7 +1764,8 @@ export async function importThemeFromZip(file: File): Promise<{
     css: string,
     map: Record<string, keyof ThemeConfig['colors']>
   ) => {
-    const defRegex = /@def\s+([a-zA-Z0-9_]+)\s+(#[0-9a-fA-F]{6,8})\s*;/g;
+    const defRegex =
+      /@def\s+([a-zA-Z0-9_]+)\s+(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8}))\s*;/g;
     let m: RegExpExecArray | null;
     while ((m = defRegex.exec(css)) !== null) {
       const targetKey = map[m[1]];

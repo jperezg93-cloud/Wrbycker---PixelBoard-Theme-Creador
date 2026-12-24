@@ -70,12 +70,233 @@ const EMOJIS = [
 ];
 
 const CLIPBOARD_ITEMS = [
-  { label: 'Reciente', text: 'format_version: 3 · #660B0C10' },
+  { label: 'Reciente', text: 'format_version: 3 · #0B0C1066' },
   { label: 'Fijado', text: '«No porque se haga igual, va a ser igual.»' },
-  { label: 'Comunidad', text: 'Theme → Custom themes → .zip / .pack' },
+  { label: 'Comunidad', text: 'Tema → Temas personalizados → .zip / .pack' },
 ];
 
 const DEFAULT_WALLPAPER = './wallpapers/aurora.jpg';
+
+/**
+ * Compact live keyboard preview card for mobile Presets and Diseño tabs.
+ */
+export const CompactKeyboardPreview: React.FC<{
+  config: ThemeConfig;
+  texturePreviewUrl: string;
+  onOpenFullView?: () => void;
+}> = ({ config, texturePreviewUrl, onOpenFullView }) => {
+  const [pressedKey, setPressedKey] = useState<string | null>(null);
+  const c = config.colors;
+
+  const keyRadius =
+    config.keyShape === 'rectangular'
+      ? '3px'
+      : config.keyShape === 'expressive'
+        ? '13px'
+        : '8px';
+
+  const actionRadius =
+    config.keyShape === 'rectangular'
+      ? '3px'
+      : config.keyShape === 'expressive'
+        ? '9999px'
+        : '10px';
+
+  const borderPx = useMemo(() => {
+    if (!config.prefer_key_border) return '0px';
+    const num = parseFloat(config.borderWidth);
+    return Number.isNaN(num) ? '1px' : `${num}px`;
+  }, [config.prefer_key_border, config.borderWidth]);
+
+  const colors = {
+    baseBg: tokenToCssRgba(c.color_base_bg),
+    keyBg: tokenToCssRgba(c.color_key_bg),
+    keyPressed: tokenToCssRgba(c.color_key_pressed),
+    keyAction: tokenToCssRgba(c.color_key_action),
+    accent: tokenToCssRgba(c.color_accent),
+    text: tokenToCssRgba(c.color_text),
+    textSec: tokenToCssRgba(c.color_text_sec),
+    border: tokenToCssRgba(c.color_border),
+    onAccent: getReadableOnColor(c.color_accent.hex),
+  };
+
+  return (
+    <div className="rounded-2xl border border-[#1F2330] bg-[#111319] p-3.5">
+      <div className="overflow-hidden rounded-xl border border-white/8 alpha-checker">
+        <div
+          className="select-none px-1.5 py-2.5 flex flex-col gap-1.5"
+          style={{
+            backgroundColor: config.texture.enabled
+              ? 'transparent'
+              : colors.baseBg,
+            backgroundImage: config.texture.enabled
+              ? `url(${texturePreviewUrl})`
+              : undefined,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
+          {/* Row 1 */}
+          <div className="grid grid-cols-10 gap-[4px]">
+            {ROW_1.map((item) => {
+              const active = pressedKey === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onPointerDown={() => setPressedKey(item.key)}
+                  onPointerUp={() => setPressedKey(null)}
+                  onPointerLeave={() => setPressedKey(null)}
+                  translate="no"
+                  className="notranslate flex h-9 w-full items-center justify-center text-sm font-medium transition-transform active:scale-95 cursor-pointer"
+                  style={{
+                    backgroundColor: active ? colors.keyPressed : colors.keyBg,
+                    color: colors.text,
+                    borderRadius: keyRadius,
+                    border: `${borderPx} solid ${colors.border}`,
+                  }}
+                >
+                  {item.key.toUpperCase()}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Row 2 */}
+          <div className="grid grid-cols-10 gap-[4px]">
+            {ROW_2.map((k) => {
+              const active = pressedKey === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onPointerDown={() => setPressedKey(k)}
+                  onPointerUp={() => setPressedKey(null)}
+                  onPointerLeave={() => setPressedKey(null)}
+                  translate="no"
+                  className="notranslate flex h-9 w-full items-center justify-center text-sm font-medium transition-transform active:scale-95 cursor-pointer"
+                  style={{
+                    backgroundColor: active ? colors.keyPressed : colors.keyBg,
+                    color: colors.text,
+                    borderRadius: keyRadius,
+                    border: `${borderPx} solid ${colors.border}`,
+                  }}
+                >
+                  {k.toUpperCase()}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Row 3 */}
+          <div className="flex items-center gap-[4px]">
+            <span
+              className="flex h-9 w-10 shrink-0 items-center justify-center"
+              style={{
+                backgroundColor: colors.keyAction,
+                color: colors.text,
+                borderRadius: actionRadius,
+                border: `${borderPx} solid ${colors.border}`,
+              }}
+            >
+              <ArrowBigUp className="h-4 w-4" />
+            </span>
+            <div className="grid grid-cols-7 gap-[4px] flex-1">
+              {ROW_3.map((k) => {
+                const active = pressedKey === k;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    onPointerDown={() => setPressedKey(k)}
+                    onPointerUp={() => setPressedKey(null)}
+                    onPointerLeave={() => setPressedKey(null)}
+                    translate="no"
+                    className="notranslate flex h-9 w-full items-center justify-center text-sm font-medium transition-transform active:scale-95 cursor-pointer"
+                    style={{
+                      backgroundColor: active
+                        ? colors.keyPressed
+                        : colors.keyBg,
+                      color: colors.text,
+                      borderRadius: keyRadius,
+                      border: `${borderPx} solid ${colors.border}`,
+                    }}
+                  >
+                    {k.toUpperCase()}
+                  </button>
+                );
+              })}
+            </div>
+            <span
+              className="flex h-9 w-10 shrink-0 items-center justify-center"
+              style={{
+                backgroundColor: colors.keyAction,
+                color: colors.text,
+                borderRadius: actionRadius,
+                border: `${borderPx} solid ${colors.border}`,
+              }}
+            >
+              <Delete className="h-4 w-4" />
+            </span>
+          </div>
+
+          {/* Row 4 */}
+          <div className="flex items-center gap-[4px]">
+            <span
+              translate="no"
+              className="notranslate flex h-9 w-11 shrink-0 items-center justify-center text-[11px] font-semibold"
+              style={{
+                backgroundColor: colors.keyAction,
+                color: colors.text,
+                borderRadius: actionRadius,
+                border: `${borderPx} solid ${colors.border}`,
+              }}
+            >
+              ?123
+            </span>
+            <span
+              className="flex h-9 flex-1 items-center justify-center text-[11px] font-medium"
+              style={{
+                backgroundColor: colors.keyBg,
+                color: colors.textSec,
+                borderRadius: keyRadius,
+                border: `${borderPx} solid ${colors.border}`,
+              }}
+            >
+              Español
+            </span>
+            <span
+              className="flex h-9 w-12 shrink-0 items-center justify-center"
+              style={{
+                backgroundColor: colors.accent,
+                color: colors.onAccent,
+                borderRadius: actionRadius,
+                border: `${borderPx} solid ${colors.border}`,
+              }}
+            >
+              <CornerDownLeft className="h-4 w-4" />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 px-1">
+        <span className="text-xs text-slate-400">
+          Vista previa en tiempo real
+        </span>
+        {onOpenFullView && (
+          <button
+            type="button"
+            onClick={onOpenFullView}
+            className="text-xs font-medium text-[#75EBCB] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+          >
+            Abrir simulador completo
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
 
 export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
   config,
@@ -176,37 +397,42 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
   return (
     <div className="flex flex-col gap-4">
       {/* Row 1: Backdrop switcher + Interactive state toggles */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#0B0C10] p-1 overflow-x-auto max-w-full">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5">
+        <div className="flex items-center gap-1 rounded-xl border border-[#1F2330] bg-[#111319] p-1 overflow-x-auto no-scrollbar max-w-full">
           {(
             [
-              { id: 'photo', label: 'Wallpaper' },
-              { id: 'nothing', label: 'Nothing OS' },
+              { id: 'photo', label: 'Foto' },
+              { id: 'nothing', label: 'Nothing OS', technical: true },
               { id: 'chat-light', label: 'Chat claro' },
               { id: 'chat-dark', label: 'Chat oscuro' },
-            ] as Array<{ id: BackdropMode; label: string }>
+            ] as Array<{ id: BackdropMode; label: string; technical?: boolean }>
           ).map((b) => (
             <button
               key={b.id}
               type="button"
               onClick={() => setBackdrop(b.id)}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`flex min-h-[40px] lg:min-h-[32px] items-center rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 backdrop === b.id
-                  ? 'bg-violet-600 text-white'
+                  ? 'bg-[#7239FC] text-white'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              {b.label}
+              <span
+                translate={b.technical ? 'no' : undefined}
+                className={b.technical ? 'notranslate' : undefined}
+              >
+                {b.label}
+              </span>
             </button>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 max-w-full">
           <label
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex min-h-[44px] lg:min-h-[34px] items-center gap-1.5 rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#111319] px-3 text-xs font-medium text-slate-200 hover:bg-white/8 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             title="Prueba la transparencia real sobre tu propio fondo de pantalla"
           >
-            <ImagePlus className="h-3.5 w-3.5 text-teal-300" />
+            <ImagePlus className="h-3.5 w-3.5 text-[#75EBCB]" />
             Mi fondo
             <input
               type="file"
@@ -219,10 +445,10 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
           <button
             type="button"
             onClick={() => onExtractPaletteFromWallpaper(activeWallpaper)}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            title="Extraer paleta Material You del fondo actual"
+            className="flex min-h-[44px] lg:min-h-[34px] items-center gap-1.5 rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#111319] px-3 text-xs font-medium text-slate-200 hover:bg-white/8 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            title="Extraer paleta desde el fondo actual"
           >
-            <Wand2 className="h-3.5 w-3.5 text-violet-400" />
+            <Wand2 className="h-3.5 w-3.5 text-[#7239FC]" />
             Paleta del fondo
           </button>
 
@@ -230,35 +456,40 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
             type="button"
             disabled={isExportingCard}
             onClick={onExportShowcaseCard}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            title="Descargar imagen de presentación 1200×675 para compartir en comunidad"
+            className="flex min-h-[44px] lg:min-h-[34px] items-center gap-1.5 rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#111319] px-3 text-xs font-medium text-slate-200 hover:bg-white/8 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            title="Descargar imagen de presentación 1200×675 para compartir"
           >
             <Camera className="h-3.5 w-3.5 text-slate-300" />
-            Tarjeta PNG
+            <span>
+              Tarjeta{' '}
+              <span translate="no" className="notranslate">
+                PNG
+              </span>
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setPinPopup((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex min-h-[44px] lg:min-h-[34px] items-center rounded-xl lg:rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               pinPopup
-                ? 'border-teal-400/50 bg-teal-400/15 text-teal-200'
-                : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                ? 'border-[#75EBCB]/60 bg-[#75EBCB]/15 text-[#75EBCB]'
+                : 'border-[#1F2330] bg-[#111319] text-slate-300 hover:bg-white/8'
             }`}
           >
-            {pinPopup ? 'Ocultar popup' : 'Popup'}
+            {pinPopup ? 'Ocultar burbuja' : 'Burbuja'}
           </button>
 
           <button
             type="button"
             onClick={() => setShowBorders((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex min-h-[44px] lg:min-h-[34px] items-center rounded-xl lg:rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               effectiveBorders
-                ? 'border-violet-400/50 bg-violet-500/15 text-violet-200'
-                : 'border-white/10 bg-white/5 text-slate-400 hover:bg-white/10'
+                ? 'border-[#7239FC]/60 bg-[#7239FC]/18 text-white'
+                : 'border-[#1F2330] bg-[#111319] text-slate-400 hover:bg-white/8'
             }`}
           >
-            Bordes {effectiveBorders ? 'ON' : 'OFF'}
+            Bordes: {effectiveBorders ? 'Sí' : 'No'}
           </button>
         </div>
       </div>
@@ -266,8 +497,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
       {/* Android Phone Preview Frame */}
       <div className="flex justify-center">
         <div
-          className="relative w-full max-w-[400px] overflow-hidden rounded-[34px] border-[7px] border-[#1D202A] bg-black"
-          style={{ minHeight: '610px' }}
+          className="relative w-full max-w-[390px] overflow-hidden rounded-[32px] border-[6px] border-[#1D202A] bg-black"
+          style={{ minHeight: '590px' }}
         >
           {/* Backdrop layer */}
           {backdrop === 'photo' && (
@@ -299,7 +530,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
           )}
 
           {/* Phone content stacked over real wallpaper (ZERO backdrop-filter on keyboard!) */}
-          <div className="relative z-10 flex h-full min-h-[596px] flex-col justify-between">
+          <div className="relative z-10 flex h-full min-h-[578px] flex-col justify-between">
             {/* Android Status Bar */}
             <div
               className={`relative flex items-center justify-between px-4 pt-3 pb-2 text-[11px] font-medium tabular-nums ${
@@ -322,10 +553,18 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         : 'bg-[#1A1D26]/90 text-white'
                     }`}
                   >
-                    <div className="h-6 w-6 rounded-full bg-violet-600 text-white flex items-center justify-center text-[10px]">
+                    <div
+                      translate="no"
+                      className="notranslate h-6 w-6 rounded-full bg-[#7239FC] text-white flex items-center justify-center text-[10px]"
+                    >
                       PB
                     </div>
-                    <span>Comunidad PixelBoard</span>
+                    <span>
+                      Comunidad{' '}
+                      <span translate="no" className="notranslate">
+                        PixelBoard
+                      </span>
+                    </span>
                   </div>
                   <div className="flex flex-col gap-2 px-1 pt-2">
                     {messages.map((m, idx) => (
@@ -333,7 +572,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         key={idx}
                         className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
                           m.from === 'me'
-                            ? 'self-end bg-violet-600 text-white rounded-br-sm'
+                            ? 'self-end bg-[#7239FC] text-white rounded-br-sm'
                             : isLightBackdrop
                               ? 'self-start bg-white text-slate-800 rounded-bl-sm'
                               : 'self-start bg-[#1E222E] text-slate-200 rounded-bl-sm'
@@ -347,26 +586,32 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
               )}
 
               {backdrop === 'photo' && (
-                <div className="mb-auto pt-8 px-4 text-center text-white drop-shadow">
+                <div className="mb-auto pt-7 px-4 text-center text-white drop-shadow">
                   <p className="text-4xl font-semibold tracking-tight tabular-nums">
                     16:52
                   </p>
                   <p className="mt-1.5 text-xs font-medium text-white/85">
-                    Fondo de pantalla fotográfico de prueba
+                    Fondo fotográfico de prueba
                   </p>
-                  <p className="mt-0.5 text-[11px] text-white/65">
-                    Transparencia real sin backdrop-filter
+                  <p className="mt-0.5 text-[11px] text-white/70">
+                    Transparencia real sin{' '}
+                    <span translate="no" className="notranslate font-mono">
+                      backdrop-filter
+                    </span>
                   </p>
                 </div>
               )}
 
               {backdrop === 'nothing' && (
-                <div className="mb-auto pt-8 px-3 text-white">
+                <div className="mb-auto pt-7 px-3 text-white">
                   <p className="font-mono text-4xl tracking-widest tabular-nums">
                     16:52
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-white/55">
-                    PREVIEW · RBOARD V3 ENGINE
+                  <p className="mt-1 font-mono text-[11px] text-white/60">
+                    VISTA PREVIA ·{' '}
+                    <span translate="no" className="notranslate">
+                      RBOARD V3
+                    </span>
                   </p>
                 </div>
               )}
@@ -385,12 +630,12 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                       Escribe para probar teclas...
                     </span>
                   )}
-                  <span className="inline-block w-[1.5px] h-3.5 bg-violet-400 align-middle ml-0.5" />
+                  <span className="inline-block w-[1.5px] h-3.5 bg-[#7239FC] align-middle ml-0.5" />
                 </span>
                 <button
                   type="button"
                   onClick={handleSend}
-                  className="text-violet-400 hover:text-violet-300 cursor-pointer shrink-0"
+                  className="text-[#7239FC] hover:text-[#8E62FF] cursor-pointer shrink-0"
                   aria-label="Enviar mensaje de prueba"
                 >
                   <Send className="h-3.5 w-3.5" />
@@ -432,7 +677,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     style={{
                       color: view === 'emoji' ? colors.accent : colors.text,
                     }}
-                    title="Alternar panel de Emojis"
+                    title="Alternar panel de emojis"
                   >
                     <Smile className="h-4 w-4" />
                   </button>
@@ -445,7 +690,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     style={{
                       color: view === 'clipboard' ? colors.accent : colors.text,
                     }}
-                    title="Alternar Portapapeles"
+                    title="Alternar portapapeles"
                   >
                     <Clipboard className="h-4 w-4" />
                   </button>
@@ -454,18 +699,19 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     onClick={() => setView('qwerty')}
                     className="p-1.5 rounded-md cursor-pointer transition-opacity hover:opacity-80"
                     style={{ color: colors.textSec }}
-                    title="Teclado QWERTY"
+                    title="Teclado principal"
                   >
                     <Palette className="h-4 w-4" />
                   </button>
                 </div>
 
                 {/* Suggestion candidates strip */}
-                <div className="flex items-center gap-3 text-xs font-medium overflow-hidden">
+                <div className="flex items-center gap-2.5 text-xs font-medium overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setTypedText((p) => p + 'PixelBoard ')}
-                    className="cursor-pointer truncate"
+                    translate="no"
+                    className="notranslate cursor-pointer truncate"
                     style={{ color: colors.textSec }}
                   >
                     PixelBoard
@@ -477,7 +723,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                   <button
                     type="button"
                     onClick={() => setTypedText((p) => p + 'Rboard ')}
-                    className="cursor-pointer truncate"
+                    translate="no"
+                    className="notranslate cursor-pointer truncate"
                     style={{ color: colors.text }}
                   >
                     Rboard
@@ -489,7 +736,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                   <button
                     type="button"
                     onClick={() => setTypedText((p) => p + 'v3 ')}
-                    className="cursor-pointer truncate"
+                    translate="no"
+                    className="notranslate cursor-pointer truncate"
                     style={{ color: colors.textSec }}
                   >
                     v3
@@ -515,7 +763,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                       style={{ color: colors.textSec }}
                     />
                     <span style={{ color: colors.textSec }}>
-                      Buscar emoji (.emoji-picker)
+                      Buscar emoji
                     </span>
                   </div>
                   <div className="grid grid-cols-8 gap-1 flex-1 place-items-center text-xl">
@@ -534,7 +782,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     <button
                       type="button"
                       onClick={() => setView('qwerty')}
-                      className="px-3 py-1 rounded text-xs font-medium cursor-pointer"
+                      translate="no"
+                      className="notranslate px-3 py-1 rounded text-xs font-medium cursor-pointer"
                       style={{
                         backgroundColor: colors.keyAction,
                         color: colors.text,
@@ -568,7 +817,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                       className="text-xs font-semibold"
                       style={{ color: colors.text }}
                     >
-                      Portapapeles (.clipboard-area)
+                      Portapapeles
                     </span>
                     <button
                       type="button"
@@ -602,7 +851,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                           {item.label}
                         </div>
                         <div
-                          className="text-xs truncate"
+                          translate="no"
+                          className="notranslate text-xs truncate"
                           style={{ color: colors.text }}
                         >
                           {item.text}
@@ -642,7 +892,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                               ).map((v, idx) => (
                                 <span
                                   key={v}
-                                  className="flex h-8 min-w-[26px] items-center justify-center rounded px-1 text-sm font-medium"
+                                  translate="no"
+                                  className="notranslate flex h-8 min-w-[26px] items-center justify-center rounded px-1 text-sm font-medium"
                                   style={{
                                     backgroundColor:
                                       idx === 0
@@ -679,7 +930,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                               setPopupKey(null);
                             }}
                             onClick={() => handleKeyPress(item.key)}
-                            className="relative flex h-[42px] w-full items-center justify-center text-[17px] font-medium transition-transform active:scale-95 cursor-pointer"
+                            translate="no"
+                            className="notranslate relative flex h-[42px] w-full items-center justify-center text-[17px] font-medium transition-transform active:scale-95 cursor-pointer"
                             style={{
                               backgroundColor: isPressed
                                 ? colors.keyPressed
@@ -715,7 +967,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         <div key={k} className="relative">
                           {hasPopup && (
                             <div
-                              className="absolute bottom-[calc(100%+6px)] left-1/2 -translate-x-1/2 z-30 flex h-10 min-w-[36px] items-center justify-center px-2 text-lg font-medium shadow-xl"
+                              translate="no"
+                              className="notranslate absolute bottom-[calc(100%+6px)] left-1/2 -translate-x-1/2 z-30 flex h-10 min-w-[36px] items-center justify-center px-2 text-lg font-medium shadow-xl"
                               style={{
                                 backgroundColor: colors.popupBg,
                                 color: colors.text,
@@ -741,7 +994,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                               setPopupKey(null);
                             }}
                             onClick={() => handleKeyPress(k)}
-                            className="flex h-[42px] w-full items-center justify-center text-[17px] font-medium transition-transform active:scale-95 cursor-pointer"
+                            translate="no"
+                            className="notranslate flex h-[42px] w-full items-center justify-center text-[17px] font-medium transition-transform active:scale-95 cursor-pointer"
                             style={{
                               backgroundColor: isPressed
                                 ? colors.keyPressed
@@ -767,7 +1021,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                           ? setShifted((s) => !s)
                           : setView('qwerty')
                       }
-                      className="flex h-[42px] w-[46px] shrink-0 items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                      className="flex h-[42px] w-[44px] shrink-0 items-center justify-center transition-transform active:scale-95 cursor-pointer"
                       style={{
                         backgroundColor:
                           shifted && view === 'qwerty'
@@ -785,7 +1039,12 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                           fill={shifted ? 'currentColor' : 'none'}
                         />
                       ) : (
-                        <span className="text-xs font-semibold">=\&lt;</span>
+                        <span
+                          translate="no"
+                          className="notranslate text-xs font-semibold"
+                        >
+                          =\&lt;
+                        </span>
                       )}
                     </button>
 
@@ -800,7 +1059,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                             onMouseUp={() => setActiveKey(null)}
                             onMouseLeave={() => setActiveKey(null)}
                             onClick={() => handleKeyPress(k)}
-                            className="flex h-[42px] w-full items-center justify-center text-[17px] font-medium transition-transform active:scale-95 cursor-pointer"
+                            translate="no"
+                            className="notranslate flex h-[42px] w-full items-center justify-center text-[17px] font-medium transition-transform active:scale-95 cursor-pointer"
                             style={{
                               backgroundColor: isPressed
                                 ? colors.keyPressed
@@ -822,7 +1082,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                       onMouseUp={() => setActiveKey(null)}
                       onMouseLeave={() => setActiveKey(null)}
                       onClick={() => setTypedText((p) => p.slice(0, -1))}
-                      className="flex h-[42px] w-[46px] shrink-0 items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                      className="flex h-[42px] w-[44px] shrink-0 items-center justify-center transition-transform active:scale-95 cursor-pointer"
                       style={{
                         backgroundColor:
                           activeKey === 'backspace'
@@ -845,7 +1105,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                       onClick={() =>
                         setView(view === 'symbols' ? 'qwerty' : 'symbols')
                       }
-                      className="flex h-[42px] w-[52px] shrink-0 items-center justify-center text-xs font-semibold transition-transform active:scale-95 cursor-pointer"
+                      translate="no"
+                      className="notranslate flex h-[42px] w-[48px] shrink-0 items-center justify-center text-xs font-semibold transition-transform active:scale-95 cursor-pointer"
                       style={{
                         backgroundColor: colors.keyAction,
                         color: colors.text,
@@ -859,7 +1120,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     <button
                       type="button"
                       onClick={() => handleKeyPress(',')}
-                      className="flex h-[42px] w-[34px] shrink-0 items-center justify-center text-base font-medium cursor-pointer"
+                      className="flex h-[42px] w-[32px] shrink-0 items-center justify-center text-base font-medium cursor-pointer"
                       style={{
                         backgroundColor: colors.keyAction,
                         color: colors.text,
@@ -873,14 +1134,14 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     <button
                       type="button"
                       onClick={() => setView('emoji')}
-                      className="flex h-[42px] w-[34px] shrink-0 items-center justify-center cursor-pointer"
+                      className="flex h-[42px] w-[32px] shrink-0 items-center justify-center cursor-pointer"
                       style={{
                         backgroundColor: colors.keyBg,
                         color: colors.text,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
                       }}
-                      aria-label="Idioma / Emoji"
+                      aria-label="Idioma o emojis"
                     >
                       <Globe className="h-4 w-4" />
                     </button>
@@ -908,7 +1169,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     <button
                       type="button"
                       onClick={() => handleKeyPress('.')}
-                      className="flex h-[42px] w-[34px] shrink-0 items-center justify-center text-base font-medium cursor-pointer"
+                      className="flex h-[42px] w-[32px] shrink-0 items-center justify-center text-base font-medium cursor-pointer"
                       style={{
                         backgroundColor: colors.keyAction,
                         color: colors.text,
@@ -922,14 +1183,14 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     <button
                       type="button"
                       onClick={handleSend}
-                      className="flex h-[42px] w-[54px] shrink-0 items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                      className="flex h-[42px] w-[50px] shrink-0 items-center justify-center transition-transform active:scale-95 cursor-pointer"
                       style={{
                         backgroundColor: colors.accent,
                         color: colors.onAccent,
                         borderRadius: actionRadius,
                         border: `${borderPx} solid ${colors.border}`,
                       }}
-                      aria-label="Enter"
+                      aria-label="Enviar"
                     >
                       <CornerDownLeft className="h-[18px] w-[18px]" />
                     </button>
@@ -956,10 +1217,13 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
       </div>
 
       {/* Caption clarifying authentic rendering */}
-      <p className="text-center text-[11px] text-slate-500">
-        Vista previa fiel sin <span className="font-mono">backdrop-filter</span>:
-        sube tu propio fondo para probar la transparencia real o extrae su
-        paleta con 1 clic.
+      <p className="text-center text-xs text-slate-400">
+        Vista previa fiel sin{' '}
+        <span translate="no" className="notranslate font-mono text-slate-300">
+          backdrop-filter
+        </span>
+        : sube tu propio fondo para probar la transparencia real o extrae su
+        paleta con un toque.
       </p>
     </div>
   );

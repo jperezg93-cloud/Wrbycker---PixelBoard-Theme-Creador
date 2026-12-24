@@ -78,8 +78,8 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-white/10 bg-[#0B0C10] p-1">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5">
+        <div className="flex items-center gap-1 rounded-xl border border-[#1F2330] bg-[#111319] p-1 overflow-x-auto no-scrollbar max-w-full">
           {visibleFiles.map((f) => {
             const edited = Boolean(overrides[f.id]);
             return (
@@ -87,9 +87,10 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
                 key={f.id}
                 type="button"
                 onClick={() => setActiveFile(f.id)}
-                className={`rounded-md px-2.5 py-1.5 font-mono text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                translate="no"
+                className={`notranslate flex min-h-[40px] lg:min-h-[32px] items-center rounded-lg px-3 font-mono text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   safeActiveFile === f.id
-                    ? 'bg-violet-600 text-white'
+                    ? 'bg-[#7239FC] text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -105,21 +106,21 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
             <button
               type="button"
               onClick={() => onResetFile(safeActiveFile)}
-              className="flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-400/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex min-h-[44px] lg:min-h-[34px] items-center gap-1.5 rounded-xl lg:rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 text-xs font-medium text-amber-200 hover:bg-amber-400/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Descartar edición manual y sincronizar con los controles"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Sincronizar archivo
+              Sincronizar
             </button>
           )}
           <button
             type="button"
             onClick={handleCopy}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex min-h-[44px] lg:min-h-[34px] items-center gap-1.5 rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#111319] px-3 text-xs font-medium text-slate-200 hover:bg-white/8 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-teal-300" />
+                <Check className="h-3.5 w-3.5 text-[#75EBCB]" />
                 Copiado
               </>
             ) : (
@@ -134,10 +135,14 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
 
       {/* Warning if manual edits exist */}
       {anyOverride && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/25 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-100">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
           <span>
             Hay ediciones manuales activas. Los cambios se exportarán tal cual
-            en el archivo <span className="font-mono">.zip</span>.
+            en el archivo{' '}
+            <span translate="no" className="notranslate font-mono">
+              .zip
+            </span>
+            .
           </span>
           <button
             type="button"
@@ -150,9 +155,9 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
       )}
 
       {/* Editable monospace textarea */}
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-[#090A0E]">
-        <div className="flex items-center justify-between border-b border-white/8 bg-[#12141A] px-4 py-2 text-[11px] text-slate-400">
-          <span className="font-mono text-slate-200">
+      <div className="overflow-hidden rounded-2xl border border-[#1F2330] bg-[#0B0D12]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2330] bg-[#111319] px-4 py-2.5 text-[11px] text-slate-400">
+          <span translate="no" className="notranslate font-mono text-slate-200">
             /{visibleFiles.find((f) => f.id === safeActiveFile)?.filename}
           </span>
           <span>
@@ -161,25 +166,32 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
           </span>
         </div>
         <textarea
+          translate="no"
           value={currentValue}
           onChange={(e) => onEditFile(safeActiveFile, e.target.value)}
           spellCheck={false}
-          className="h-[440px] w-full resize-y bg-transparent p-4 font-mono text-[12.5px] leading-relaxed text-slate-100 focus:outline-none tabular-nums"
+          className="notranslate h-[380px] lg:h-[440px] w-full resize-y bg-transparent p-4 font-mono text-[12.5px] leading-relaxed text-slate-100 focus:outline-none tabular-nums"
           aria-label={`Editor de código para ${safeActiveFile}`}
         />
       </div>
 
       {/* Root ZIP tree preview */}
-      <div className="rounded-xl border border-white/8 bg-[#101218] p-4">
+      <div className="rounded-2xl border border-[#1F2330] bg-[#111319] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-slate-200">
-            Estructura exacta en la raíz del .zip
+            Estructura exacta en la raíz del{' '}
+            <span translate="no" className="notranslate font-mono">
+              .zip
+            </span>
           </span>
-          <span className="font-mono text-[11px] text-slate-400">
+          <span translate="no" className="notranslate font-mono text-[11px] text-slate-400">
             0 subcarpetas · UTF-8 sin BOM · LF · PixelBoard v1.4.2
           </span>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-slate-300">
+        <div
+          translate="no"
+          className="notranslate mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs text-slate-300"
+        >
           <span>metadata.json</span>
           <span className="text-slate-600">·</span>
           <span>variables.css</span>
@@ -196,7 +208,7 @@ export const LiveCodeEditor: React.FC<LiveCodeEditorProps> = ({
           {hasTexture && (
             <>
               <span className="text-slate-600">·</span>
-              <span className="text-teal-300 flex items-center gap-2">
+              <span className="text-[#75EBCB] flex items-center gap-2">
                 bg_texture.png
                 <img
                   src={texturePreviewUrl}

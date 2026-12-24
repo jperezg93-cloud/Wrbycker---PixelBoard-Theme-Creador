@@ -54,12 +54,12 @@ PixelBoard Studio nace de un proyecto que dejó de actualizarse, pero cuya utili
 
 ## Características principales
 
-- **28 presets listos en 1 clic**: Glass (`Nothing Glass Dark`, `Crystal Light`, `Phantom Minimal`, `Pure AMOLED Glass`, `Frosted Blur Sim`), Sólidos, Metálicos, Neón, Pastel, OS clásicos (iOS, Metro, One UI 7, Nothing Light), Material 3 Expressive, Liquid y `wrbycker Signature`.
+- **33 presets listos en 1 clic**: Glass (`Nothing Glass Dark`, `Nothing Glass Light`, `Crystal Light`, `Phantom Minimal`, `Frosted Blur Sim`, `Nordic Frost`), Sólidos (`Pure AMOLED`, `Espresso Matte`), Metálicos, Neón, Pastel (`Sakura Milk`), OS clásicos (iOS, Metro, One UI 7, Nothing Light), Material 3 Expressive, Liquid y colección `wrbycker` (`wrbycker Signature`, `wrbycker Pulse`).
 - **Motor Rboard v3 blindado**:
-  - Colores estrictos ARGB de 8 dígitos (`#AARRGGBB`).
-  - Auto-contraste en `.icon.action` y `.label.action` para que el icono de Enter sea siempre legible incluso con acentos claros.
-  - Cobertura de los 22 selectores obligatorios + selectores modernos (`.key.action:pressed`, `.label.spacebar`, `.gesture-overlay`, `.header-tab:selected`, `.emoji-category:selected`, `.background.for-preview`).
-  - Soporte nativo de teclas redondeadas (`background_corner_radius`: `8dp`, `2dp`, `14dp`).
+  - Colores hex literales estrictos (`#RRGGBB` para opacos / `#RRGGBBAA` para translúcidos, sin `@def` encadenados).
+  - Auto-contraste en `.icon.for-action-key` y `.keytop.pill-shaped > .icon.for-action-key` para que el icono de Enter sea siempre legible incluso con acentos claros.
+  - Cobertura de los 23 selectores MD2 obligatorios + selectores avanzados (`.keytop`, `.keytop.dark`, `.keytop.for-action-key:pressed`, `.keytop.for-space-bar`, `.keytop.pill-shaped`, `.popup_v2`, `.track.for-gesture`, `.keyboard-body-area.for-preview`).
+  - Soporte nativo de teclas redondeadas (`background_corner_radius`: `8`, `2`, `15` en `style_sheet_md2.css` y `roundedkeys_patch_border.css`).
   - Escalado nativo de textura `bg_texture.png` (`background_image_scale_mode`, `background_image_gravity`, `background_image_tile_mode`).
 - **Herramientas para la comunidad (100% offline)**:
   - **Mi fondo + Paleta del fondo (Material You)**: sube tu propio wallpaper al simulador y extrae automáticamente una paleta completa con contraste AA.

@@ -5,15 +5,22 @@ import {
   Download,
   Eye,
   FolderPlus,
+  Image as ImageIcon,
+  LayoutGrid,
   Link2,
   Package,
+  Paintbrush,
+  Palette,
   ShieldCheck,
 } from 'lucide-react';
 import { AuditPanel } from './components/AuditPanel';
 import { CollectionPanel } from './components/CollectionPanel';
 import { CreatorModal } from './components/CreatorModal';
 import { DesignControlsPanel } from './components/DesignControlsPanel';
-import { KeyboardSimulator } from './components/KeyboardSimulator';
+import {
+  CompactKeyboardPreview,
+  KeyboardSimulator,
+} from './components/KeyboardSimulator';
 import { LiveCodeEditor } from './components/LiveCodeEditor';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PresetRail } from './components/PresetRail';
@@ -54,9 +61,22 @@ import { generateShowcaseCardBlob } from './utils/showcaseCard';
 import { generateBgTextureDataUrl } from './utils/texture';
 
 type RightTab = 'preview' | 'code' | 'collection' | 'audit';
+type MobileTab = 'presets' | 'design' | 'color' | 'background' | 'view';
 
 const STORAGE_COLLECTION_KEY = 'pb_studio_collection_v1';
 const STORAGE_DRAFT_KEY = 'pb_studio_draft_v1';
+
+const MOBILE_NAV_ITEMS: Array<{
+  id: MobileTab;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+}> = [
+  { id: 'presets', label: 'Presets', icon: LayoutGrid },
+  { id: 'design', label: 'Diseño', icon: Paintbrush },
+  { id: 'color', label: 'Color', icon: Palette },
+  { id: 'background', label: 'Fondo', icon: ImageIcon },
+  { id: 'view', label: 'Vista', icon: Eye },
+];
 
 function loadInitialCollection(): SavedTheme[] {
   try {
@@ -106,6 +126,7 @@ export default function App() {
   );
   const [overrides, setOverrides] = useState<ManualOverrides>({});
   const [rightTab, setRightTab] = useState<RightTab>('preview');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('design');
   const [collection, setCollection] = useState<SavedTheme[]>(
     loadInitialCollection
   );
@@ -253,7 +274,7 @@ export default function App() {
     setActivePresetId(null);
     setOverrides({});
     showToast(
-      `Paleta ${translucent ? 'Glass' : 'Sólida'} generada desde ${seedHex}`
+      `Paleta ${translucent ? 'translúcida' : 'sólida'} generada desde ${seedHex}`
     );
   };
 
@@ -404,37 +425,146 @@ export default function App() {
     showToast('Archivo sincronizado con los controles');
   };
 
+  const renderRightTabContent = () => (
+    <>
+      {rightTab === 'preview' && (
+        <KeyboardSimulator
+          config={config}
+          texturePreviewUrl={texturePreviewUrl}
+          customWallpaperUrl={customWallpaperUrl}
+          onUploadWallpaper={(url) => {
+            setCustomWallpaperUrl(url);
+            showToast('Tu fondo de pantalla se aplicó en el simulador');
+          }}
+          onExtractPaletteFromWallpaper={handleExtractPaletteFromWallpaper}
+          onExportShowcaseCard={handleExportShowcaseCard}
+          isExportingCard={isExportingCard}
+        />
+      )}
+
+      {rightTab === 'code' && (
+        <LiveCodeEditor
+          files={generatedFiles}
+          overrides={overrides}
+          includeRoundedPatch={config.exportCornerRadius !== false}
+          hasTexture={config.texture.enabled}
+          texturePreviewUrl={texturePreviewUrl}
+          onEditFile={handleEditCode}
+          onResetFile={handleResetCodeFile}
+          onResetAll={() => {
+            setOverrides({});
+            showToast('Código sincronizado desde controles');
+          }}
+        />
+      )}
+
+      {rightTab === 'collection' && (
+        <CollectionPanel
+          themes={collection}
+          onSaveCurrent={handleSaveToCollection}
+          onLoadTheme={(item) => {
+            setConfig(structuredClone(item.config));
+            setOverrides(item.manualOverrides ?? {});
+            setActivePresetId(null);
+            setRightTab('preview');
+            showToast(`Cargado «${item.config.name}»`);
+          }}
+          onDeleteTheme={(uid) => {
+            setCollection((prev) => prev.filter((x) => x.uid !== uid));
+          }}
+          onDownloadSingle={handleDownloadSingleSaved}
+          onDownloadPack={handleDownloadPack}
+          onClearAll={() => {
+            setCollection([]);
+            showToast('Colección vaciada');
+          }}
+          isExporting={isExporting}
+        />
+      )}
+
+      {rightTab === 'audit' && <AuditPanel checks={auditChecks} />}
+    </>
+  );
+
+  const renderCreatorFooter = () => (
+    <footer className="mt-auto border-t border-[#1F2330] px-4 lg:px-8 py-5 flex flex-col gap-3 text-xs text-slate-500">
+      <p className="max-w-2xl leading-relaxed text-slate-400">
+        <span translate="no" className="notranslate">
+          PixelBoard Studio
+        </span>{' '}
+        nace de un proyecto que dejó de actualizarse, pero cuya utilidad sigue
+        vigente. Como usuario de este teclado, decidí recuperar aquella idea,
+        desarrollarla y devolverla gratuitamente a la comunidad.
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <img
+            src="./brand/wrbycker-logo.jpg"
+            alt="Logo wrbycker"
+            referrerPolicy="no-referrer"
+            className="h-7 w-7 rounded-lg object-cover border border-[#1F2330] shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-slate-300 font-medium truncate">
+              Creado por Jael ·{' '}
+              <span translate="no" className="notranslate">
+                WrBycker
+              </span>
+              .
+            </p>
+            <p className="text-[11px] italic text-slate-500 truncate">
+              «No porque se haga igual, va a ser igual.»
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setCreatorOpen(true)}
+          className="flex min-h-[44px] lg:min-h-0 items-center text-xs font-medium text-slate-300 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          Acerca de y guía Android
+        </button>
+      </div>
+    </footer>
+  );
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#0B0C10] text-slate-100">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-white/8 bg-[#0B0C10]/95 backdrop-blur-md px-4 lg:px-6 h-14">
-        {/* Zone 1: Brand Wordmark */}
+    <div className="min-h-screen flex flex-col bg-[#08090C] text-slate-100 overflow-x-clip">
+      {/* ======================================================
+          HEADER: ZERO CLIPPING ON 360px-412px MOBILE + FULL DESKTOP
+         ====================================================== */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#1F2330] bg-[#08090C]/95 backdrop-blur-md px-3 sm:px-4 lg:px-6">
+        {/* Left: Brand Wordmark */}
         <a
           href="#studio"
           onClick={(e) => {
             e.preventDefault();
             setRightTab('preview');
+            setMobileTab('view');
           }}
-          className="text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+          translate="no"
+          className="notranslate text-[15px] sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
         >
           PixelBoard Studio
         </a>
 
-        {/* Zone 2: Secondary actions / navigation */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        {/* Right: Compact Icon Utilities (Mobile) / Labeled Utilities (Desktop) + Primary Export .zip */}
+        <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 shrink-0">
           <PWAInstallButton />
 
           <button
             type="button"
             onClick={handleSaveToCollection}
-            className="flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            title="Guardar en colección"
+            aria-label="Guardar en colección"
+            className="relative flex h-11 w-10 sm:w-11 lg:w-auto lg:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#1F2330] bg-[#111319] lg:px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <FolderPlus className="h-3.5 w-3.5 text-teal-300" />
-            <span className="hidden sm:inline">Guardar en Colección</span>
-            <span className="sm:hidden">Guardar</span>
+            <FolderPlus className="h-4 w-4 lg:h-3.5 lg:w-3.5 text-[#75EBCB] shrink-0" />
+            <span className="hidden lg:inline">Guardar</span>
             {collection.length > 0 && (
-              <span className="font-mono text-[11px] text-teal-300 tabular-nums">
-                ({collection.length})
+              <span className="lg:static absolute -top-1 -right-1 flex h-4 min-w-[16px] lg:h-auto lg:min-w-0 items-center justify-center rounded-full lg:rounded-none bg-[#75EBCB] lg:bg-transparent px-1 lg:px-0 font-mono text-[10px] lg:text-[11px] font-bold lg:font-medium text-[#08090C] lg:text-[#75EBCB] tabular-nums">
+                {collection.length}
               </span>
             )}
           </button>
@@ -442,39 +572,45 @@ export default function App() {
           <button
             type="button"
             onClick={() => setCreatorOpen(true)}
-            className="hidden md:flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer px-1"
+            translate="no"
+            className="notranslate hidden lg:flex h-9 items-center text-xs font-medium text-slate-400 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer px-1.5"
           >
             wrbycker
           </button>
-        </div>
 
-        {/* Zone 3: Primary Action */}
-        <div className="shrink-0">
           <button
             type="button"
             disabled={isExporting}
             onClick={handleDownloadThemeZip}
-            className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex h-11 lg:h-9 items-center justify-center gap-1.5 rounded-xl bg-[#7239FC] hover:bg-[#824EFF] px-3 sm:px-4 text-xs sm:text-[13px] font-semibold text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Descargar Tema (.zip)</span>
-            <span className="sm:hidden">.zip</span>
+            <Download className="h-3.5 w-3.5 hidden sm:block shrink-0" />
+            <span>
+              Exportar{' '}
+              <span translate="no" className="notranslate">
+                .zip
+              </span>
+            </span>
           </button>
         </div>
       </header>
 
-      {/* Preset Selector Rail */}
-      <PresetRail
-        activePresetId={activePresetId}
-        onSelectPreset={handleSelectPreset}
-      />
+      {/* ======================================================
+          DESKTOP STUDIO LAYOUT (lg: >= 1024px, UNCHANGED COLUMNS)
+         ====================================================== */}
+      <div className="hidden lg:block">
+        <PresetRail
+          variant="desktop"
+          activePresetId={activePresetId}
+          onSelectPreset={handleSelectPreset}
+        />
+      </div>
 
-      {/* Main 2-Panel Studio */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr] min-w-0">
-        {/* Left Panel: Total Design Controls */}
+      <main className="hidden lg:grid flex-1 lg:grid-cols-[400px_1fr] min-w-0">
         <DesignControlsPanel
           config={config}
           texturePreviewUrl={texturePreviewUrl}
+          sectionFilter="all"
           onUpdateConfig={handleUpdateConfig}
           onUpdateColor={handleUpdateColor}
           onUpdateTexture={handleUpdateTexture}
@@ -483,17 +619,15 @@ export default function App() {
           onImportZip={handleImportZip}
         />
 
-        {/* Right Panel: Interactive Simulator, Code Editor, Collection & Audit */}
-        <section className="flex flex-col bg-[#0B0C10] min-w-0 lg:h-[calc(100vh-116px)] lg:overflow-y-auto">
-          {/* Segmented Right Panel Tabs + Share Link */}
-          <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-white/8 bg-[#0B0C10]/95 backdrop-blur-sm px-4 lg:px-6 py-2.5 overflow-x-auto">
-            <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#12141A] p-1 shrink-0">
+        <section className="flex flex-col bg-[#08090C] min-w-0 lg:h-[calc(100vh-120px)] lg:overflow-y-auto">
+          <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#1F2330] bg-[#08090C]/95 backdrop-blur-sm px-6 py-2.5 overflow-x-auto">
+            <div className="flex items-center gap-1 rounded-xl border border-[#1F2330] bg-[#111319] p-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setRightTab('preview')}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   rightTab === 'preview'
-                    ? 'bg-white/14 text-white'
+                    ? 'bg-[#7239FC] text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -504,9 +638,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setRightTab('code')}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   rightTab === 'code'
-                    ? 'bg-white/14 text-white'
+                    ? 'bg-[#7239FC] text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -517,16 +651,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setRightTab('collection')}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   rightTab === 'collection'
-                    ? 'bg-white/14 text-white'
+                    ? 'bg-[#7239FC] text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Package className="h-3.5 w-3.5" />
                 Colección
                 {collection.length > 0 && (
-                  <span className="font-mono text-[11px] tabular-nums text-teal-300">
+                  <span className="font-mono text-[11px] tabular-nums text-[#75EBCB]">
                     {collection.length}
                   </span>
                 )}
@@ -535,9 +669,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setRightTab('audit')}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   rightTab === 'audit'
-                    ? 'bg-white/14 text-white'
+                    ? 'bg-[#7239FC] text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -558,111 +692,236 @@ export default function App() {
             <button
               type="button"
               onClick={handleCopyShareLink}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-[#1F2330] bg-[#111319] px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/8 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Copiar enlace con este tema para compartir en la comunidad"
             >
-              <Link2 className="h-3.5 w-3.5 text-teal-300" />
+              <Link2 className="h-3.5 w-3.5 text-[#75EBCB]" />
               Compartir enlace
             </button>
           </div>
 
-          {/* Active Right Panel Body */}
-          <div className="flex-1 px-4 lg:px-8 py-6 max-w-4xl w-full mx-auto">
-            {rightTab === 'preview' && (
-              <KeyboardSimulator
-                config={config}
-                texturePreviewUrl={texturePreviewUrl}
-                customWallpaperUrl={customWallpaperUrl}
-                onUploadWallpaper={(url) => {
-                  setCustomWallpaperUrl(url);
-                  showToast('Tu fondo de pantalla se aplicó en el simulador');
-                }}
-                onExtractPaletteFromWallpaper={handleExtractPaletteFromWallpaper}
-                onExportShowcaseCard={handleExportShowcaseCard}
-                isExportingCard={isExportingCard}
-              />
-            )}
-
-            {rightTab === 'code' && (
-              <LiveCodeEditor
-                files={generatedFiles}
-                overrides={overrides}
-                includeRoundedPatch={config.exportCornerRadius !== false}
-                hasTexture={config.texture.enabled}
-                texturePreviewUrl={texturePreviewUrl}
-                onEditFile={handleEditCode}
-                onResetFile={handleResetCodeFile}
-                onResetAll={() => {
-                  setOverrides({});
-                  showToast('Código sincronizado desde controles');
-                }}
-              />
-            )}
-
-            {rightTab === 'collection' && (
-              <CollectionPanel
-                themes={collection}
-                onSaveCurrent={handleSaveToCollection}
-                onLoadTheme={(item) => {
-                  setConfig(structuredClone(item.config));
-                  setOverrides(item.manualOverrides ?? {});
-                  setActivePresetId(null);
-                  setRightTab('preview');
-                  showToast(`Cargado «${item.config.name}»`);
-                }}
-                onDeleteTheme={(uid) => {
-                  setCollection((prev) => prev.filter((x) => x.uid !== uid));
-                }}
-                onDownloadSingle={handleDownloadSingleSaved}
-                onDownloadPack={handleDownloadPack}
-                onClearAll={() => {
-                  setCollection([]);
-                  showToast('Colección vaciada');
-                }}
-                isExporting={isExporting}
-              />
-            )}
-
-            {rightTab === 'audit' && <AuditPanel checks={auditChecks} />}
+          <div className="flex-1 px-8 py-6 max-w-4xl w-full mx-auto">
+            {renderRightTabContent()}
           </div>
 
-          {/* Quiet Creator Footer */}
-          <footer className="mt-auto border-t border-white/8 px-4 lg:px-8 py-5 flex flex-col gap-3 text-xs text-slate-500">
-            <p className="max-w-2xl leading-relaxed text-slate-400">
-              PixelBoard Studio nace de un proyecto que dejó de actualizarse,
-              pero cuya utilidad sigue vigente. Como usuario de este teclado,
-              decidí recuperar aquella idea, desarrollarla y devolverla
-              gratuitamente a la comunidad.
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src="./brand/wrbycker-logo.jpg"
-                  alt="Logo wrbycker"
-                  referrerPolicy="no-referrer"
-                  className="h-7 w-7 rounded-md object-cover border border-white/10 shrink-0"
-                />
-                <div className="min-w-0">
-                  <p className="text-slate-300 font-medium truncate">
-                    Creado por Jael · WrBycker.
-                  </p>
-                  <p className="text-[11px] italic text-slate-500 truncate">
-                    «No porque se haga igual, va a ser igual.»
-                  </p>
-                </div>
+          {renderCreatorFooter()}
+        </section>
+      </main>
+
+      {/* ======================================================
+          MOBILE STUDIO LAYOUT (< lg: FOCUSED TABBED SCREENS)
+         ====================================================== */}
+      <main className="lg:hidden flex-1 flex flex-col gap-4 px-4 pt-4 pb-24 min-w-0 max-w-full">
+        {mobileTab === 'presets' && (
+          <>
+            <PresetRail
+              variant="mobile"
+              activePresetId={activePresetId}
+              onSelectPreset={handleSelectPreset}
+            />
+            <CompactKeyboardPreview
+              config={config}
+              texturePreviewUrl={texturePreviewUrl}
+              onOpenFullView={() => {
+                setRightTab('preview');
+                setMobileTab('view');
+              }}
+            />
+          </>
+        )}
+
+        {mobileTab === 'design' && (
+          <>
+            <DesignControlsPanel
+              config={config}
+              texturePreviewUrl={texturePreviewUrl}
+              sectionFilter="design"
+              onUpdateConfig={handleUpdateConfig}
+              onUpdateColor={handleUpdateColor}
+              onUpdateTexture={handleUpdateTexture}
+              onGenerateFromSeed={handleGenerateFromSeed}
+              onResetCurrent={handleResetCurrent}
+              onImportZip={handleImportZip}
+            />
+            <CompactKeyboardPreview
+              config={config}
+              texturePreviewUrl={texturePreviewUrl}
+              onOpenFullView={() => {
+                setRightTab('preview');
+                setMobileTab('view');
+              }}
+            />
+          </>
+        )}
+
+        {mobileTab === 'color' && (
+          <DesignControlsPanel
+            config={config}
+            texturePreviewUrl={texturePreviewUrl}
+            sectionFilter="color"
+            onUpdateConfig={handleUpdateConfig}
+            onUpdateColor={handleUpdateColor}
+            onUpdateTexture={handleUpdateTexture}
+            onGenerateFromSeed={handleGenerateFromSeed}
+            onResetCurrent={handleResetCurrent}
+            onImportZip={handleImportZip}
+          />
+        )}
+
+        {mobileTab === 'background' && (
+          <>
+            <DesignControlsPanel
+              config={config}
+              texturePreviewUrl={texturePreviewUrl}
+              sectionFilter="background"
+              customWallpaperUrl={customWallpaperUrl}
+              onUploadWallpaper={(url) => {
+                setCustomWallpaperUrl(url);
+                showToast('Tu fondo de pantalla se aplicó en el simulador');
+              }}
+              onExtractPaletteFromWallpaper={handleExtractPaletteFromWallpaper}
+              onExportShowcaseCard={handleExportShowcaseCard}
+              isExportingCard={isExportingCard}
+              onUpdateConfig={handleUpdateConfig}
+              onUpdateColor={handleUpdateColor}
+              onUpdateTexture={handleUpdateTexture}
+              onGenerateFromSeed={handleGenerateFromSeed}
+              onResetCurrent={handleResetCurrent}
+              onImportZip={handleImportZip}
+            />
+            <CompactKeyboardPreview
+              config={config}
+              texturePreviewUrl={texturePreviewUrl}
+              onOpenFullView={() => {
+                setRightTab('preview');
+                setMobileTab('view');
+              }}
+            />
+          </>
+        )}
+
+        {mobileTab === 'view' && (
+          <div className="flex flex-col gap-4 min-w-0">
+            {/* Mobile sub-tabs inside Vista for Simulator, Code, Collection, Audit + Share */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
+              <div className="flex items-center gap-1 rounded-xl border border-[#1F2330] bg-[#111319] p-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setRightTab('preview')}
+                  className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    rightTab === 'preview'
+                      ? 'bg-[#7239FC] text-white'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  Simulador
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightTab('code')}
+                  className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    rightTab === 'code'
+                      ? 'bg-[#7239FC] text-white'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  <Code2 className="h-3.5 w-3.5" />
+                  Código
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightTab('collection')}
+                  className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    rightTab === 'collection'
+                      ? 'bg-[#7239FC] text-white'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  <Package className="h-3.5 w-3.5" />
+                  Colección
+                  {collection.length > 0 && (
+                    <span className="font-mono text-[11px] tabular-nums text-[#75EBCB]">
+                      {collection.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightTab('audit')}
+                  className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    rightTab === 'audit'
+                      ? 'bg-[#7239FC] text-white'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Auditoría
+                  {failCount > 0 ? (
+                    <span className="font-mono text-[11px] tabular-nums text-rose-400">
+                      {failCount}
+                    </span>
+                  ) : warnCount > 0 ? (
+                    <span className="font-mono text-[11px] tabular-nums text-amber-300">
+                      {warnCount}
+                    </span>
+                  ) : null}
+                </button>
               </div>
 
               <button
                 type="button"
-                onClick={() => setCreatorOpen(true)}
-                className="text-xs font-medium text-slate-300 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={handleCopyShareLink}
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1F2330] bg-[#111319] px-3 text-xs font-medium text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                title="Copiar enlace editable del tema"
               >
-                Acerca de y Guía Android
+                <Link2 className="h-3.5 w-3.5 text-[#75EBCB]" />
+                Compartir
               </button>
             </div>
-          </footer>
-        </section>
+
+            {renderRightTabContent()}
+
+            <div className="pt-2 -mx-4">{renderCreatorFooter()}</div>
+          </div>
+        )}
       </main>
+
+      {/* ======================================================
+          STICKY BOTTOM NAVIGATION BAR (MOBILE ONLY, lg:hidden)
+         ====================================================== */}
+      <nav
+        aria-label="Navegación principal móvil"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[#1F2330] bg-[#0B0D12]/95 backdrop-blur-md pb-safe"
+      >
+        <div className="grid grid-cols-5 items-center h-16 px-1.5">
+          {MOBILE_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = mobileTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setMobileTab(item.id)}
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl mx-0.5 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#1A1D29] text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Icon
+                  className={`h-5 w-5 shrink-0 ${
+                    isActive ? 'text-[#75EBCB]' : 'text-slate-400'
+                  }`}
+                />
+                <span className="text-[11px] font-medium leading-none tracking-tight whitespace-nowrap">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Creator / Brand / Guide Modal */}
       <CreatorModal open={creatorOpen} onClose={() => setCreatorOpen(false)} />
@@ -670,19 +929,19 @@ export default function App() {
       {/* Offline status indicator */}
       <OfflineIndicator />
 
-      {/* Toast Notification */}
+      {/* Toast Notification (lifted above sticky bottom bar on mobile) */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-xl ${
+          className={`fixed bottom-20 left-4 right-4 sm:left-auto sm:right-5 lg:bottom-5 z-50 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-xl ${
             toast.tone === 'ok'
-              ? 'border-teal-400/30 bg-[#121819] text-teal-200'
-              : 'border-rose-400/30 bg-[#1E1215] text-rose-200'
+              ? 'border-[#75EBCB]/35 bg-[#11181B] text-[#75EBCB]'
+              : 'border-rose-400/35 bg-[#1E1215] text-rose-200'
           }`}
           role="status"
           aria-live="polite"
         >
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-          <span>{toast.message}</span>
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span className="truncate">{toast.message}</span>
         </div>
       )}
     </div>
