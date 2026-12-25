@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Camera,
+  ChevronDown,
   ImagePlus,
   Layers,
   RotateCcw,
@@ -14,6 +15,7 @@ import {
   ThemeColors,
   ThemeConfig,
 } from '../types/theme';
+import { tokenToCssRgba } from '../utils/color';
 import { COLOR_FIELDS_META, getCornerRadiusDp } from '../utils/rboard';
 import { ColorControlRow } from './ColorControlRow';
 
@@ -50,6 +52,19 @@ const KEY_SHAPES: Array<{ value: KeyShape; label: string; technical?: boolean }>
   { value: 'expressive', label: 'Expresivo' },
 ];
 
+const QUICK_SEED_SWATCHES = [
+  '#7239FC',
+  '#75EBCB',
+  '#D71920',
+  '#0A84FF',
+  '#F59E0B',
+  '#34D399',
+  '#FF2A85',
+  '#94A3B8',
+] as const;
+
+type ColorGroupName = 'Superficies' | 'Teclas' | 'Tipografía y Bordes';
+
 const DEFAULT_WALLPAPER = './wallpapers/aurora.jpg';
 
 const MintToggle: React.FC<{
@@ -73,7 +88,7 @@ const MintToggle: React.FC<{
       <span
         className={`inline-block h-5 w-5 rounded-full transition-transform ${
           checked
-            ? 'translate-x-6 bg-[#08090C]'
+            ? 'translate-x-6 bg-[#0B0E19]'
             : 'translate-x-1 bg-slate-200'
         }`}
       />
@@ -98,12 +113,23 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
   onImportZip,
 }) => {
   const [seedHex, setSeedHex] = useState(config.colors.color_accent.hex);
+  const [openColorGroups, setOpenColorGroups] = useState<
+    Record<ColorGroupName, boolean>
+  >({
+    Superficies: true,
+    Teclas: false,
+    'Tipografía y Bordes': false,
+  });
 
-  const groups: Array<'Superficies' | 'Teclas' | 'Tipografía y Bordes'> = [
+  const groups: ColorGroupName[] = [
     'Superficies',
     'Teclas',
     'Tipografía y Bordes',
   ];
+
+  const toggleColorGroup = (group: ColorGroupName) => {
+    setOpenColorGroups((prev) => ({ ...prev, [group]: !prev[group] }));
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -135,12 +161,12 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
     sectionFilter === 'all' || sectionFilter === 'background';
 
   const cardClass = isMobileSlice
-    ? 'rounded-2xl border border-[#1F2330] bg-[#111319] p-4'
-    : 'p-5 border-b border-[#1F2330] last:border-b-0';
+    ? 'rounded-2xl border border-[#1E2538] bg-[#121626] p-4'
+    : 'p-5 border-b border-[#1E2538] last:border-b-0';
 
   const wrapperClass = isMobileSlice
     ? 'flex flex-col gap-4'
-    : 'flex flex-col border-b border-[#1F2330] lg:border-b-0 lg:border-r bg-[#111319] lg:h-[calc(100vh-120px)] lg:overflow-y-auto';
+    : 'flex flex-col border-b border-[#1E2538] lg:border-b-0 lg:border-r bg-[#121626] lg:h-[calc(100vh-120px)] lg:overflow-y-auto';
 
   const activeWallpaper = customWallpaperUrl || DEFAULT_WALLPAPER;
 
@@ -166,7 +192,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
 
             <div className="space-y-4">
               {/* Key Shape Segmented Control */}
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#08090C] p-1 border border-[#1F2330]">
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#0B0E19] p-1 border border-[#1E2538]">
                 {KEY_SHAPES.map((shape) => (
                   <button
                     key={shape.value}
@@ -201,7 +227,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                     style_sheet_md2_border.css
                   </span>
                 </div>
-                <div className="grid grid-cols-5 gap-1 rounded-xl bg-[#08090C] p-1 border border-[#1F2330]">
+                <div className="grid grid-cols-5 gap-1 rounded-xl bg-[#0B0E19] p-1 border border-[#1E2538]">
                   {BORDER_WIDTHS.map((bw) => (
                     <button
                       key={bw}
@@ -222,7 +248,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
               </div>
 
               {/* Primary Switches with #75EBCB active state */}
-              <div className="divide-y divide-[#1F2330] border-t border-[#1F2330] pt-1">
+              <div className="divide-y divide-[#1E2538] border-t border-[#1E2538] pt-1">
                 <div className="flex items-center justify-between gap-3 py-1.5">
                   <div className="min-w-0 flex-1">
                     <span className="block text-[13px] font-medium text-slate-100">
@@ -320,7 +346,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
               </h2>
               <div className="flex items-center gap-2">
                 <label
-                  className="flex min-h-[44px] lg:min-h-[32px] items-center gap-1.5 rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#08090C] px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="flex min-h-[44px] lg:min-h-[32px] items-center gap-1.5 rounded-xl lg:rounded-lg border border-[#1E2538] bg-[#0B0E19] px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title="Importar un tema .zip existente para editarlo"
                 >
                   <Upload className="h-3.5 w-3.5 text-[#75EBCB]" />
@@ -340,7 +366,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                 <button
                   type="button"
                   onClick={onResetCurrent}
-                  className="flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#08090C] text-slate-300 hover:bg-white/8 hover:text-white transition-colors cursor-pointer shrink-0"
+                  className="flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-xl lg:rounded-lg border border-[#1E2538] bg-[#0B0E19] text-slate-300 hover:bg-white/8 hover:text-white transition-colors cursor-pointer shrink-0"
                   title="Restablecer valores"
                   aria-label="Restablecer valores"
                 >
@@ -363,7 +389,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                   value={config.name}
                   onChange={(e) => onUpdateConfig({ name: e.target.value })}
                   placeholder="Ej. Mi teclado oscuro"
-                  className="h-11 lg:h-9 w-full rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#08090C] px-3 text-sm lg:text-xs text-white placeholder:text-slate-600 focus:border-[#7239FC] focus:outline-none"
+                  className="h-11 lg:h-9 w-full rounded-xl lg:rounded-lg border border-[#1E2538] bg-[#0B0E19] px-3 text-sm lg:text-xs text-white placeholder:text-slate-600 focus:border-[#7239FC] focus:outline-none"
                 />
               </div>
 
@@ -380,7 +406,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                   value={config.author || ''}
                   onChange={(e) => onUpdateConfig({ author: e.target.value })}
                   placeholder="Ej. @wrbycker"
-                  className="h-11 lg:h-9 w-full rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#08090C] px-3 text-sm lg:text-xs text-white placeholder:text-slate-600 focus:border-[#7239FC] focus:outline-none"
+                  className="h-11 lg:h-9 w-full rounded-xl lg:rounded-lg border border-[#1E2538] bg-[#0B0E19] px-3 text-sm lg:text-xs text-white placeholder:text-slate-600 focus:border-[#7239FC] focus:outline-none"
                 />
               </div>
             </div>
@@ -405,25 +431,54 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                 type="color"
                 value={seedHex}
                 onChange={(e) => setSeedHex(e.target.value.toUpperCase())}
-                className="h-11 w-11 lg:h-9 lg:w-9 shrink-0 rounded-xl lg:rounded-lg border border-[#1F2330] bg-transparent cursor-pointer"
+                className="h-11 w-11 lg:h-9 lg:w-9 shrink-0 rounded-xl lg:rounded-lg border border-[#1E2538] bg-transparent cursor-pointer"
                 aria-label="Color base para generar paleta"
               />
               <button
                 type="button"
                 onClick={() => onGenerateFromSeed(seedHex, true)}
-                className="flex min-h-[44px] lg:min-h-[36px] flex-1 items-center justify-center rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#08090C] px-3 text-xs font-medium text-slate-100 hover:border-[#7239FC]/60 hover:bg-[#7239FC]/15 transition-colors cursor-pointer whitespace-nowrap"
+                className="flex min-h-[44px] lg:min-h-[36px] flex-1 items-center justify-center rounded-xl lg:rounded-lg border border-[#1E2538] bg-[#0B0E19] px-3 text-xs font-medium text-slate-100 hover:border-[#7239FC]/60 hover:bg-[#7239FC]/15 transition-colors cursor-pointer whitespace-nowrap"
               >
                 Estilo cristal
               </button>
               <button
                 type="button"
                 onClick={() => onGenerateFromSeed(seedHex, false)}
-                className="flex min-h-[44px] lg:min-h-[36px] flex-1 items-center justify-center rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#08090C] px-3 text-xs font-medium text-slate-100 hover:border-[#7239FC]/60 hover:bg-[#7239FC]/15 transition-colors cursor-pointer whitespace-nowrap"
+                className="flex min-h-[44px] lg:min-h-[36px] flex-1 items-center justify-center rounded-xl lg:rounded-lg border border-[#1E2538] bg-[#0B0E19] px-3 text-xs font-medium text-slate-100 hover:border-[#7239FC]/60 hover:bg-[#7239FC]/15 transition-colors cursor-pointer whitespace-nowrap"
               >
                 Estilo sólido
               </button>
             </div>
-            <p className="mt-2 text-xs text-slate-400">
+
+            {/* 8 Quick 1-tap Seed Swatches */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              {QUICK_SEED_SWATCHES.map((hex) => {
+                const isSelected = seedHex.toUpperCase() === hex;
+                return (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => {
+                      setSeedHex(hex);
+                      onGenerateFromSeed(
+                        hex,
+                        config.colors.color_base_bg.alpha < 95
+                      );
+                    }}
+                    title={hex}
+                    aria-label={`Generar paleta desde ${hex}`}
+                    className={`h-7 w-7 rounded-full border border-white/15 transition-transform hover:scale-110 active:scale-95 cursor-pointer shrink-0 ${
+                      isSelected
+                        ? 'ring-2 ring-white/80 ring-offset-2 ring-offset-[#121626]'
+                        : ''
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  />
+                );
+              })}
+            </div>
+
+            <p className="mt-2.5 text-xs text-slate-400">
               Calcula los 11 colores en modo{' '}
               {config.is_light_theme ? 'claro' : 'oscuro'} con contraste
               accesible.
@@ -432,11 +487,77 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
 
           {groups.map((group) => {
             const fields = COLOR_FIELDS_META.filter((f) => f.group === group);
+            const isOpen = isMobileSlice ? openColorGroups[group] : true;
+
+            if (isMobileSlice) {
+              return (
+                <section key={group} className={cardClass}>
+                  <button
+                    type="button"
+                    onClick={() => toggleColorGroup(group)}
+                    aria-expanded={isOpen}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left cursor-pointer"
+                  >
+                    <h3 className="text-sm font-semibold text-white">
+                      {group}
+                    </h3>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1">
+                        {fields.map((field) => (
+                          <span
+                            key={field.key}
+                            className="h-3.5 w-3.5 rounded-full border border-white/15 shrink-0"
+                            style={{
+                              backgroundColor: tokenToCssRgba(
+                                config.colors[field.key]
+                              ),
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <ChevronDown
+                        className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-[#75EBCB]' : ''
+                        }`}
+                      />
+                    </div>
+                  </button>
+                  {isOpen && (
+                    <div className="mt-2 border-t border-[#1E2538]">
+                      {fields.map((field) => (
+                        <ColorControlRow
+                          key={field.key}
+                          label={field.label}
+                          hint={field.hint}
+                          tokenKey={field.key}
+                          value={config.colors[field.key]}
+                          onChange={(next) => onUpdateColor(field.key, next)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            }
+
             return (
               <section key={group} className={cardClass}>
-                <h3 className="text-sm font-semibold text-white mb-1">
-                  {group}
-                </h3>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <h3 className="text-sm font-semibold text-white">{group}</h3>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {fields.map((field) => (
+                      <span
+                        key={field.key}
+                        className="h-3.5 w-3.5 rounded-full border border-white/15 shrink-0"
+                        style={{
+                          backgroundColor: tokenToCssRgba(
+                            config.colors[field.key]
+                          ),
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
                 <div>
                   {fields.map((field) => (
                     <ColorControlRow
@@ -501,7 +622,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
 
             {config.texture.enabled && (
               <div className="mt-4 space-y-4">
-                <div className="relative h-24 w-full overflow-hidden rounded-xl border border-[#1F2330] alpha-checker">
+                <div className="relative h-24 w-full overflow-hidden rounded-xl border border-[#1E2538] alpha-checker">
                   <img
                     src={texturePreviewUrl}
                     alt="Vista previa de bg_texture.png"
@@ -529,7 +650,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                             topColor: e.target.value.toUpperCase(),
                           })
                         }
-                        className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg border border-[#1F2330] bg-transparent cursor-pointer shrink-0"
+                        className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer shrink-0"
                         aria-label="Color superior de textura"
                       />
                       <input
@@ -562,7 +683,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                             bottomColor: e.target.value.toUpperCase(),
                           })
                         }
-                        className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg border border-[#1F2330] bg-transparent cursor-pointer shrink-0"
+                        className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer shrink-0"
                         aria-label="Color inferior de textura"
                       />
                       <input
@@ -653,7 +774,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                 </p>
 
                 <div className="mt-4 flex flex-col gap-2.5">
-                  <label className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#1F2330] bg-[#08090C] px-4 text-xs font-medium text-slate-100 hover:border-[#75EBCB]/50 transition-colors cursor-pointer">
+                  <label className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#1E2538] bg-[#0B0E19] px-4 text-xs font-medium text-slate-100 hover:border-[#75EBCB]/50 transition-colors cursor-pointer">
                     <ImagePlus className="h-4 w-4 text-[#75EBCB]" />
                     Subir mi fondo de pantalla
                     <input
@@ -669,7 +790,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                     onClick={() =>
                       onExtractPaletteFromWallpaper(activeWallpaper)
                     }
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#1F2330] bg-[#08090C] px-4 text-xs font-medium text-slate-100 hover:border-[#7239FC]/60 transition-colors cursor-pointer"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#1E2538] bg-[#0B0E19] px-4 text-xs font-medium text-slate-100 hover:border-[#7239FC]/60 transition-colors cursor-pointer"
                   >
                     <Wand2 className="h-4 w-4 text-[#7239FC]" />
                     Extraer paleta del fondo actual
@@ -679,7 +800,7 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                     type="button"
                     disabled={isExportingCard}
                     onClick={onExportShowcaseCard}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#1F2330] bg-[#08090C] px-4 text-xs font-medium text-slate-100 hover:bg-white/6 disabled:opacity-60 transition-colors cursor-pointer"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#1E2538] bg-[#0B0E19] px-4 text-xs font-medium text-slate-100 hover:bg-white/6 disabled:opacity-60 transition-colors cursor-pointer"
                   >
                     <Camera className="h-4 w-4 text-slate-300" />
                     Descargar tarjeta{' '}

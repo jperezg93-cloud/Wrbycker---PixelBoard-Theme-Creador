@@ -15,7 +15,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="flex h-11 w-10 sm:w-11 lg:w-auto lg:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#1F2330] bg-[#111319] lg:px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="flex h-11 w-10 sm:w-11 lg:w-auto lg:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#1E2538] bg-[#121626] lg:px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         title="Instalar aplicación"
         aria-label="Instalar aplicación"
       >
@@ -31,7 +31,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="flex h-11 w-10 sm:w-11 lg:w-auto lg:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#1F2330] bg-[#111319] lg:px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="flex h-11 w-10 sm:w-11 lg:w-auto lg:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#1E2538] bg-[#121626] lg:px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           title="Instalar en iPhone o iPad"
           aria-label="Instalar en iPhone o iPad"
         >
@@ -45,7 +45,7 @@ export const PWAInstallButton: React.FC = () => {
             onClick={() => setShowIOSGuide(false)}
           >
             <div
-              className="w-full max-w-sm rounded-2xl border border-[#1F2330] bg-[#111319] p-5 text-slate-100"
+              className="w-full max-w-sm rounded-2xl border border-[#1E2538] bg-[#121626] p-5 text-slate-100"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-2">

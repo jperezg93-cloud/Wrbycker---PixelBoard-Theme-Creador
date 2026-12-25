@@ -55,7 +55,7 @@ export const ColorControlRow: React.FC<ColorControlRowProps> = ({
   };
 
   return (
-    <div className="border-b border-[#1F2330] py-3.5 last:border-b-0">
+    <div className="border-b border-[#1E2538] py-3.5 last:border-b-0">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -116,7 +116,7 @@ export const ColorControlRow: React.FC<ColorControlRowProps> = ({
           onChange={(e) => handleHexChange(e.target.value)}
           onBlur={handleHexBlur}
           spellCheck={false}
-          className="notranslate h-11 lg:h-8 w-[88px] shrink-0 rounded-xl lg:rounded-lg border border-[#1F2330] bg-[#08090C] px-2.5 font-mono text-xs tabular-nums text-slate-100 focus:border-[#7239FC] focus:outline-none"
+          className="notranslate h-11 lg:h-8 w-[88px] shrink-0 rounded-xl lg:rounded-lg border border-[#1E2538] bg-[#0B0E19] px-2.5 font-mono text-xs tabular-nums text-slate-100 focus:border-[#7239FC] focus:outline-none"
           aria-label={`Valor hexadecimal para ${label}`}
         />
 

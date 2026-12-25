@@ -139,8 +139,8 @@ export const PresetRail: React.FC<PresetRailProps> = ({
           </span>
         </div>
 
-        {/* Category filter bar with >= 44px touch targets */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
+        {/* Category filter bar with edge-safe horizontal scroll & >= 44px touch targets */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 scroll-pl-4 pb-0.5">
           {PRESET_CATEGORIES.map((cat) => {
             const meta = CATEGORY_LABELS[cat];
             const isSelected = category === cat;
@@ -152,13 +152,10 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                 className={`flex min-h-[44px] items-center rounded-xl border px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isSelected
                     ? 'border-[#7239FC] bg-[#7239FC]/20 text-white'
-                    : 'border-[#1F2330] bg-[#111319] text-slate-300 hover:border-white/20 hover:text-white'
+                    : 'border-[#1E2538] bg-[#121626] text-slate-300 hover:border-white/20 hover:text-white'
                 }`}
               >
-                <span
-                  translate={meta.technical ? 'no' : undefined}
-                  className={meta.technical ? 'notranslate' : undefined}
-                >
+                <span translate="no" className="notranslate">
                   {meta.label}
                 </span>
               </button>
@@ -166,8 +163,8 @@ export const PresetRail: React.FC<PresetRailProps> = ({
           })}
         </div>
 
-        {/* Horizontal preset carousel with min-w-[168px] (>= 148px) & unclipped subtitles */}
-        <div className="flex items-stretch gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-1">
+        {/* 2-column mobile grid for larger thumbnails & comfortable tap targets */}
+        <div className="grid grid-cols-2 gap-3 pb-1">
           {filtered.map((preset) => {
             const isActive = activePresetId === preset.id;
             return (
@@ -175,10 +172,10 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                 key={preset.id}
                 type="button"
                 onClick={() => onSelectPreset(preset)}
-                className={`snap-start flex min-w-[168px] w-[168px] shrink-0 flex-col justify-between gap-2.5 rounded-2xl border p-3.5 text-left transition-colors cursor-pointer ${
+                className={`flex min-w-0 flex-col justify-between gap-2.5 rounded-2xl border p-3 text-left transition-colors cursor-pointer ${
                   isActive
-                    ? 'border-[#7239FC] bg-[#161326] text-white'
-                    : 'border-[#1F2330] bg-[#111319] text-slate-200 hover:border-white/20'
+                    ? 'border-[#7239FC] bg-[#191533] text-white'
+                    : 'border-[#1E2538] bg-[#121626] text-slate-200 hover:border-white/20'
                 }`}
               >
                 <div className="flex items-start justify-between gap-1.5 w-full">
@@ -192,7 +189,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({
 
                 <MiniKeyboardThumb preset={preset} />
 
-                <p className="text-[11px] leading-snug text-slate-400 whitespace-normal">
+                <p className="text-[11px] leading-snug text-slate-400 line-clamp-2">
                   {preset.subtitle}
                 </p>
               </button>
@@ -204,7 +201,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({
   }
 
   return (
-    <div className="border-b border-[#1F2330] bg-[#0B0D12] px-4 lg:px-6 py-2.5">
+    <div className="border-b border-[#1E2538] bg-[#0B0E19] px-4 lg:px-6 py-2.5">
       <div className="flex flex-col gap-2">
         {/* Category tabs */}
         <div className="flex items-center justify-between gap-4 overflow-x-auto no-scrollbar pb-0.5">
@@ -225,10 +222,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                       : 'border border-transparent text-slate-400 hover:bg-white/6 hover:text-slate-200'
                   }`}
                 >
-                  <span
-                    translate={meta.technical ? 'no' : undefined}
-                    className={meta.technical ? 'notranslate' : undefined}
-                  >
+                  <span translate="no" className="notranslate">
                     {meta.label}
                   </span>
                 </button>
@@ -253,7 +247,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                 className={`flex items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
                     ? 'border-[#7239FC] bg-[#7239FC]/18 text-white'
-                    : 'border-[#1F2330] bg-[#111319] text-slate-300 hover:border-white/20 hover:text-white'
+                    : 'border-[#1E2538] bg-[#121626] text-slate-300 hover:border-white/20 hover:text-white'
                 }`}
               >
                 <span className="flex h-6 w-8 shrink-0 items-center justify-center rounded-[5px] border border-white/15 p-0.5 alpha-checker relative overflow-hidden">
@@ -277,7 +271,10 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                   >
                     {preset.name}
                   </span>
-                  <span className="text-[10px] text-slate-500">
+                  <span
+                    translate="no"
+                    className="notranslate text-[10px] text-slate-500"
+                  >
                     {CATEGORY_LABELS[preset.category].label}
                   </span>
                 </span>

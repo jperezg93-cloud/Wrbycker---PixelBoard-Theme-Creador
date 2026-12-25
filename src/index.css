@@ -9,7 +9,7 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #08090c;
+    background-color: #0b0e19;
     color: #f1f5f9;
     letter-spacing: 0.005em;
     overflow-x: clip;
@@ -62,7 +62,7 @@ input[type="range"].studio-slider {
   appearance: none;
   height: 6px;
   border-radius: 9999px;
-  background: #1f2330;
+  background: #1e2538;
   outline: none;
 }
 
@@ -105,7 +105,7 @@ input[type="range"].studio-slider::-moz-range-thumb {
 
 /* Dot-matrix Nothing OS wallpaper */
 .nothing-dot-wallpaper {
-  background-color: #08090c;
+  background-color: #0b0e19;
   background-image:
     radial-gradient(circle at 75% 22%, rgba(215, 25, 32, 0.16), transparent 44%),
     radial-gradient(circle, rgba(255, 255, 255, 0.13) 1px, transparent 1.2px);

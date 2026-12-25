@@ -487,7 +487,7 @@ export default function App() {
   );
 
   const renderCreatorFooter = () => (
-    <footer className="mt-auto border-t border-[#1F2330] px-4 lg:px-8 py-5 flex flex-col gap-3 text-xs text-slate-500">
+    <footer className="mt-auto border-t border-[#1E2538] px-4 lg:px-8 py-5 flex flex-col gap-3 text-xs text-slate-500">
       <p className="max-w-2xl leading-relaxed text-slate-400">
         <span translate="no" className="notranslate">
           PixelBoard Studio
@@ -502,7 +502,7 @@ export default function App() {
             src="./brand/wrbycker-logo.jpg"
             alt="Logo wrbycker"
             referrerPolicy="no-referrer"
-            className="h-7 w-7 rounded-lg object-cover border border-[#1F2330] shrink-0"
+            className="h-7 w-7 rounded-lg object-cover border border-[#1E2538] shrink-0"
           />
           <div className="min-w-0">
             <p className="text-slate-300 font-medium truncate">
@@ -530,11 +530,11 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#08090C] text-slate-100 overflow-x-clip">
+    <div className="min-h-screen flex flex-col bg-[#0B0E19] text-slate-100 overflow-x-clip">
       {/* ======================================================
           HEADER: ZERO CLIPPING ON 360px-412px MOBILE + FULL DESKTOP
          ====================================================== */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#1F2330] bg-[#08090C]/95 backdrop-blur-md px-3 sm:px-4 lg:px-6">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#1E2538] bg-[#0B0E19]/95 backdrop-blur-md px-3 sm:px-4 lg:px-6">
         {/* Left: Brand Wordmark */}
         <a
           href="#studio"
@@ -558,12 +558,12 @@ export default function App() {
             onClick={handleSaveToCollection}
             title="Guardar en colección"
             aria-label="Guardar en colección"
-            className="relative flex h-11 w-10 sm:w-11 lg:w-auto lg:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#1F2330] bg-[#111319] lg:px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="relative flex h-11 w-10 sm:w-11 lg:w-auto lg:h-9 items-center justify-center gap-1.5 rounded-xl border border-[#1E2538] bg-[#121626] lg:px-3 text-xs font-medium text-slate-200 hover:bg-white/8 hover:border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FolderPlus className="h-4 w-4 lg:h-3.5 lg:w-3.5 text-[#75EBCB] shrink-0" />
             <span className="hidden lg:inline">Guardar</span>
             {collection.length > 0 && (
-              <span className="lg:static absolute -top-1 -right-1 flex h-4 min-w-[16px] lg:h-auto lg:min-w-0 items-center justify-center rounded-full lg:rounded-none bg-[#75EBCB] lg:bg-transparent px-1 lg:px-0 font-mono text-[10px] lg:text-[11px] font-bold lg:font-medium text-[#08090C] lg:text-[#75EBCB] tabular-nums">
+              <span className="lg:static absolute -top-1 -right-1 flex h-4 min-w-[16px] lg:h-auto lg:min-w-0 items-center justify-center rounded-full lg:rounded-none bg-[#75EBCB] lg:bg-transparent px-1 lg:px-0 font-mono text-[10px] lg:text-[11px] font-bold lg:font-medium text-[#0B0E19] lg:text-[#75EBCB] tabular-nums">
                 {collection.length}
               </span>
             )}
@@ -619,9 +619,9 @@ export default function App() {
           onImportZip={handleImportZip}
         />
 
-        <section className="flex flex-col bg-[#08090C] min-w-0 lg:h-[calc(100vh-120px)] lg:overflow-y-auto">
-          <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#1F2330] bg-[#08090C]/95 backdrop-blur-sm px-6 py-2.5 overflow-x-auto">
-            <div className="flex items-center gap-1 rounded-xl border border-[#1F2330] bg-[#111319] p-1 shrink-0">
+        <section className="flex flex-col bg-[#0B0E19] min-w-0 lg:h-[calc(100vh-120px)] lg:overflow-y-auto">
+          <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[#1E2538] bg-[#0B0E19]/95 backdrop-blur-sm px-6 py-2.5 overflow-x-auto">
+            <div className="flex items-center gap-1 rounded-xl border border-[#1E2538] bg-[#121626] p-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setRightTab('preview')}
@@ -692,7 +692,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleCopyShareLink}
-              className="flex items-center gap-1.5 rounded-xl border border-[#1F2330] bg-[#111319] px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/8 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 rounded-xl border border-[#1E2538] bg-[#121626] px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/8 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Copiar enlace con este tema para compartir en la comunidad"
             >
               <Link2 className="h-3.5 w-3.5 text-[#75EBCB]" />
@@ -804,7 +804,7 @@ export default function App() {
           <div className="flex flex-col gap-4 min-w-0">
             {/* Mobile sub-tabs inside Vista for Simulator, Code, Collection, Audit + Share */}
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
-              <div className="flex items-center gap-1 rounded-xl border border-[#1F2330] bg-[#111319] p-1 shrink-0">
+              <div className="flex items-center gap-1 rounded-xl border border-[#1E2538] bg-[#121626] p-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => setRightTab('preview')}
@@ -872,7 +872,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleCopyShareLink}
-                className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1F2330] bg-[#111319] px-3 text-xs font-medium text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#1E2538] bg-[#121626] px-3 text-xs font-medium text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                 title="Copiar enlace editable del tema"
               >
                 <Link2 className="h-3.5 w-3.5 text-[#75EBCB]" />
@@ -892,7 +892,7 @@ export default function App() {
          ====================================================== */}
       <nav
         aria-label="Navegación principal móvil"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[#1F2330] bg-[#0B0D12]/95 backdrop-blur-md pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[#1E2538] bg-[#0B0E19]/95 backdrop-blur-md pb-safe"
       >
         <div className="grid grid-cols-5 items-center h-16 px-1.5">
           {MOBILE_NAV_ITEMS.map((item) => {
@@ -905,7 +905,7 @@ export default function App() {
                 onClick={() => setMobileTab(item.id)}
                 className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl mx-0.5 transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#1A1D29] text-white'
+                    ? 'bg-[#121626] text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
