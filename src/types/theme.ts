@@ -4,6 +4,7 @@ export type BorderWidthOption = '0dp' | '0.5dp' | '1dp' | '1.5dp' | '2dp';
 
 export type PresetCategory =
   | 'Todos'
+  | 'Premium'
   | 'Glass'
   | 'Sólido'
   | 'Metálico'
@@ -81,6 +82,7 @@ export interface ThemePreset {
   id: string;
   name: string;
   category: Exclude<PresetCategory, 'Todos'>;
+  isPremium?: boolean;
   subtitle: string;
   config: ThemeConfig;
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { PresetCategory, ThemePreset } from '../types/theme';
 import { PRESET_CATEGORIES, THEME_PRESETS } from '../data/presets';
 import { getReadableOnColor, tokenToCssRgba } from '../utils/color';
@@ -11,6 +12,7 @@ interface PresetRailProps {
 
 const CATEGORY_LABELS: Record<PresetCategory, { label: string; technical?: boolean }> = {
   Todos: { label: 'Todos' },
+  Premium: { label: 'Premium', technical: true },
   Glass: { label: 'Cristal' },
   Sólido: { label: 'Sólido' },
   Metálico: { label: 'Metálico' },
@@ -122,10 +124,43 @@ export const PresetRail: React.FC<PresetRailProps> = ({
 }) => {
   const [category, setCategory] = useState<PresetCategory>('Todos');
 
+  const premiumCount = useMemo(
+    () => THEME_PRESETS.filter((p) => p.isPremium === true).length,
+    []
+  );
+  const standardCount = THEME_PRESETS.length - premiumCount;
+
   const filtered = useMemo(() => {
     if (category === 'Todos') return THEME_PRESETS;
+    if (category === 'Premium') {
+      return THEME_PRESETS.filter((p) => p.isPremium === true);
+    }
     return THEME_PRESETS.filter((p) => p.category === category);
   }, [category]);
+
+  const renderCountLabel = () => {
+    if (category === 'Todos') {
+      return (
+        <>
+          {standardCount} + {premiumCount}{' '}
+          <span translate="no" className="notranslate">
+            Premium
+          </span>
+        </>
+      );
+    }
+    if (category === 'Premium') {
+      return (
+        <>
+          {premiumCount}{' '}
+          <span translate="no" className="notranslate">
+            Premium
+          </span>
+        </>
+      );
+    }
+    return `${filtered.length} estilos`;
+  };
 
   if (variant === 'mobile') {
     return (
@@ -135,7 +170,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({
             Presets rápidos
           </h2>
           <span className="text-xs text-slate-400 tabular-nums">
-            {filtered.length} estilos
+            {renderCountLabel()}
           </span>
         </div>
 
@@ -144,17 +179,25 @@ export const PresetRail: React.FC<PresetRailProps> = ({
           {PRESET_CATEGORIES.map((cat) => {
             const meta = CATEGORY_LABELS[cat];
             const isSelected = category === cat;
+            const isPremiumChip = cat === 'Premium';
+            const chipTone = isPremiumChip
+              ? isSelected
+                ? 'border-[#75EBCB] bg-[#7239FC] text-white'
+                : 'border-[#75EBCB]/40 bg-[#7239FC]/15 text-[#75EBCB] hover:border-[#75EBCB]/70'
+              : isSelected
+                ? 'border-[#7239FC] bg-[#7239FC]/20 text-white'
+                : 'border-[#1E2538] bg-[#121626] text-slate-300 hover:border-white/20 hover:text-white';
+
             return (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`flex min-h-[44px] items-center rounded-xl border px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isSelected
-                    ? 'border-[#7239FC] bg-[#7239FC]/20 text-white'
-                    : 'border-[#1E2538] bg-[#121626] text-slate-300 hover:border-white/20 hover:text-white'
-                }`}
+                className={`flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${chipTone}`}
               >
+                {isPremiumChip && (
+                  <Sparkles className="h-3.5 w-3.5 text-[#75EBCB] shrink-0" />
+                )}
                 <span translate="no" className="notranslate">
                   {meta.label}
                 </span>
@@ -181,10 +224,18 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                 <div className="flex items-start justify-between gap-1.5 w-full">
                   <span
                     translate="no"
-                    className="notranslate text-[13px] font-semibold leading-snug text-white"
+                    className="notranslate text-[13px] font-semibold leading-snug text-white min-w-0"
                   >
                     {preset.name}
                   </span>
+                  {preset.isPremium && (
+                    <span
+                      translate="no"
+                      className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#7239FC]/20 text-[#75EBCB] border border-[#75EBCB]/30 notranslate shrink-0"
+                    >
+                      Premium
+                    </span>
+                  )}
                 </div>
 
                 <MiniKeyboardThumb preset={preset} />
@@ -211,17 +262,26 @@ export const PresetRail: React.FC<PresetRailProps> = ({
             </span>
             {PRESET_CATEGORIES.map((cat) => {
               const meta = CATEGORY_LABELS[cat];
+              const isSelected = category === cat;
+              const isPremiumChip = cat === 'Premium';
+              const chipTone = isPremiumChip
+                ? isSelected
+                  ? 'border border-[#75EBCB] bg-[#7239FC] text-white'
+                  : 'border border-[#75EBCB]/40 bg-[#7239FC]/15 text-[#75EBCB] hover:border-[#75EBCB]/70'
+                : isSelected
+                  ? 'bg-[#7239FC]/20 text-white border border-[#7239FC]/50'
+                  : 'border border-transparent text-slate-400 hover:bg-white/6 hover:text-slate-200';
+
               return (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setCategory(cat)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    category === cat
-                      ? 'bg-[#7239FC]/20 text-white border border-[#7239FC]/50'
-                      : 'border border-transparent text-slate-400 hover:bg-white/6 hover:text-slate-200'
-                  }`}
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${chipTone}`}
                 >
+                  {isPremiumChip && (
+                    <Sparkles className="h-3.5 w-3.5 text-[#75EBCB] shrink-0" />
+                  )}
                   <span translate="no" className="notranslate">
                     {meta.label}
                   </span>
@@ -230,7 +290,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({
             })}
           </div>
           <span className="hidden xl:block text-[11px] text-slate-500 whitespace-nowrap tabular-nums">
-            {filtered.length} presets listos
+            {renderCountLabel()}
           </span>
         </div>
 
@@ -265,11 +325,21 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                   />
                 </span>
                 <span className="flex flex-col leading-tight">
-                  <span
-                    translate="no"
-                    className="notranslate text-xs font-medium"
-                  >
-                    {preset.name}
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      translate="no"
+                      className="notranslate text-xs font-medium"
+                    >
+                      {preset.name}
+                    </span>
+                    {preset.isPremium && (
+                      <span
+                        translate="no"
+                        className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#7239FC]/20 text-[#75EBCB] border border-[#75EBCB]/30 notranslate shrink-0"
+                      >
+                        Premium
+                      </span>
+                    )}
                   </span>
                   <span
                     translate="no"
