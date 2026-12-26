@@ -40,7 +40,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0B0C10', 68),
-        color_bar_bg: makeToken('#0B0C10', 62),
+        color_bar_bg: makeToken('#0B0C10', 68),
         color_key_bg: makeToken('#1E222B', 58),
         color_key_pressed: makeToken('#323846', 78),
         color_key_action: makeToken('#171A22', 72),
@@ -68,7 +68,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#F8FAFC', 76),
-        color_bar_bg: makeToken('#FFFFFF', 72),
+        color_bar_bg: makeToken('#F8FAFC', 76),
         color_key_bg: makeToken('#FFFFFF', 86),
         color_key_pressed: makeToken('#CBD5E1', 88),
         color_key_action: makeToken('#E2E8F0', 82),
@@ -102,7 +102,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '0dp',
       colors: {
         color_base_bg: makeToken('#0A0B0E', 66),
-        color_bar_bg: makeToken('#0A0B0E', 60),
+        color_bar_bg: makeToken('#0A0B0E', 66),
         color_key_bg: makeToken('#000000', 0),
         color_key_pressed: makeToken('#FFFFFF', 24),
         color_key_action: makeToken('#000000', 0),
@@ -158,7 +158,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#101420', 66),
-        color_bar_bg: makeToken('#182030', 62),
+        color_bar_bg: makeToken('#101420', 66),
         color_key_bg: makeToken('#1E2638', 58),
         color_key_pressed: makeToken('#32405C', 78),
         color_key_action: makeToken('#171F2E', 70),
@@ -196,7 +196,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0B0E19', 100),
-        color_bar_bg: makeToken('#101424', 100),
+        color_bar_bg: makeToken('#0B0E19', 100),
         color_key_bg: makeToken('#151A2C', 100),
         color_key_pressed: makeToken('#2E1F5E', 100),
         color_key_action: makeToken('#1C2238', 100),
@@ -232,7 +232,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#141416', 100),
-        color_bar_bg: makeToken('#1A1A1E', 100),
+        color_bar_bg: makeToken('#141416', 100),
         color_key_bg: makeToken('#232328', 100),
         color_key_pressed: makeToken('#35353D', 100),
         color_key_action: makeToken('#1D1D22', 100),
@@ -260,7 +260,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#ECEAE4', 100),
-        color_bar_bg: makeToken('#F5F3EE', 100),
+        color_bar_bg: makeToken('#ECEAE4', 100),
         color_key_bg: makeToken('#FFFEFB', 100),
         color_key_pressed: makeToken('#DDD8CC', 100),
         color_key_action: makeToken('#E2DED4', 100),
@@ -288,7 +288,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#111A16', 100),
-        color_bar_bg: makeToken('#16211C', 100),
+        color_bar_bg: makeToken('#111A16', 100),
         color_key_bg: makeToken('#1E2D26', 100),
         color_key_pressed: makeToken('#2B4237', 100),
         color_key_action: makeToken('#18241E', 100),
@@ -318,7 +318,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#1C1F24', 100),
-        color_bar_bg: makeToken('#252930', 100),
+        color_bar_bg: makeToken('#1C1F24', 100),
         color_key_bg: makeToken('#343A44', 100),
         color_key_pressed: makeToken('#4D5665', 100),
         color_key_action: makeToken('#2A2F38', 100),
@@ -354,7 +354,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#231819', 100),
-        color_bar_bg: makeToken('#2C1E20', 100),
+        color_bar_bg: makeToken('#231819', 100),
         color_key_bg: makeToken('#3B292B', 100),
         color_key_pressed: makeToken('#573D40', 100),
         color_key_action: makeToken('#312224', 100),
@@ -390,7 +390,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#16181C', 100),
-        color_bar_bg: makeToken('#1D2026', 100),
+        color_bar_bg: makeToken('#16181C', 100),
         color_key_bg: makeToken('#262A32', 100),
         color_key_pressed: makeToken('#3A404D', 100),
         color_key_action: makeToken('#1E2128', 100),
@@ -420,7 +420,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1.5dp',
       colors: {
         color_base_bg: makeToken('#0B0616', 100),
-        color_bar_bg: makeToken('#120A24', 100),
+        color_bar_bg: makeToken('#0B0616', 100),
         color_key_bg: makeToken('#1A1033', 100),
         color_key_pressed: makeToken('#6B184B', 100),
         color_key_action: makeToken('#22113E', 100),
@@ -448,7 +448,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#050A06', 100),
-        color_bar_bg: makeToken('#09120B', 100),
+        color_bar_bg: makeToken('#050A06', 100),
         color_key_bg: makeToken('#0C1A0F', 100),
         color_key_pressed: makeToken('#134E27', 100),
         color_key_action: makeToken('#112415', 100),
@@ -478,7 +478,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#DFE7D9', 100),
-        color_bar_bg: makeToken('#E8EFE2', 100),
+        color_bar_bg: makeToken('#DFE7D9', 100),
         color_key_bg: makeToken('#F6F9F3', 100),
         color_key_pressed: makeToken('#C5D5B9', 100),
         color_key_action: makeToken('#CFDBC5', 100),
@@ -506,7 +506,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#F6E3E9', 100),
-        color_bar_bg: makeToken('#FBECEF', 100),
+        color_bar_bg: makeToken('#F6E3E9', 100),
         color_key_bg: makeToken('#FFF8FA', 100),
         color_key_pressed: makeToken('#EBC6D2', 100),
         color_key_action: makeToken('#EDD3DC', 100),
@@ -534,7 +534,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#E7E2F4', 100),
-        color_bar_bg: makeToken('#EFEBF9', 100),
+        color_bar_bg: makeToken('#E7E2F4', 100),
         color_key_bg: makeToken('#FCFBFF', 100),
         color_key_pressed: makeToken('#CFC6E8', 100),
         color_key_action: makeToken('#D8D0EC', 100),
@@ -564,7 +564,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '0.5dp',
       colors: {
         color_base_bg: makeToken('#D1D4D9', 100),
-        color_bar_bg: makeToken('#DFE2E7', 100),
+        color_bar_bg: makeToken('#D1D4D9', 100),
         color_key_bg: makeToken('#FFFFFF', 100),
         color_key_pressed: makeToken('#B9BFC7', 100),
         color_key_action: makeToken('#AEB4BE', 100),
@@ -592,7 +592,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '0.5dp',
       colors: {
         color_base_bg: makeToken('#1C1C1E', 100),
-        color_bar_bg: makeToken('#242426', 100),
+        color_bar_bg: makeToken('#1C1C1E', 100),
         color_key_bg: makeToken('#4D4D50', 100),
         color_key_pressed: makeToken('#707078', 100),
         color_key_action: makeToken('#38383A', 100),
@@ -620,7 +620,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#000000', 100),
-        color_bar_bg: makeToken('#0F0F0F', 100),
+        color_bar_bg: makeToken('#000000', 100),
         color_key_bg: makeToken('#1F1F1F', 100),
         color_key_pressed: makeToken('#0050EF', 100),
         color_key_action: makeToken('#141414', 100),
@@ -648,7 +648,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#000000', 100),
-        color_bar_bg: makeToken('#0C0C0C', 100),
+        color_bar_bg: makeToken('#000000', 100),
         color_key_bg: makeToken('#222222', 100),
         color_key_pressed: makeToken('#4A5900', 100),
         color_key_action: makeToken('#171717', 100),
@@ -732,7 +732,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#E5E5E5', 100),
-        color_bar_bg: makeToken('#EAEAEA', 100),
+        color_bar_bg: makeToken('#E5E5E5', 100),
         color_key_bg: makeToken('#FFFFFF', 100),
         color_key_pressed: makeToken('#D4D4D4', 100),
         color_key_action: makeToken('#D8D8D8', 100),
@@ -762,7 +762,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0E1514', 100),
-        color_bar_bg: makeToken('#131C1B', 100),
+        color_bar_bg: makeToken('#0E1514', 100),
         color_key_bg: makeToken('#1F2C2A', 100),
         color_key_pressed: makeToken('#2D4A46', 100),
         color_key_action: makeToken('#273B38', 100),
@@ -790,7 +790,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#181114', 100),
-        color_bar_bg: makeToken('#20171B', 100),
+        color_bar_bg: makeToken('#181114', 100),
         color_key_bg: makeToken('#33232A', 100),
         color_key_pressed: makeToken('#543140', 100),
         color_key_action: makeToken('#422733', 100),
@@ -820,7 +820,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0B2538', 68),
-        color_bar_bg: makeToken('#0B2538', 62),
+        color_bar_bg: makeToken('#0B2538', 68),
         color_key_bg: makeToken('#143A54', 60),
         color_key_pressed: makeToken('#1E5B82', 80),
         color_key_action: makeToken('#0E324B', 72),
@@ -856,7 +856,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0D0F14', 70),
-        color_bar_bg: makeToken('#0D0F14', 64),
+        color_bar_bg: makeToken('#0D0F14', 70),
         color_key_bg: makeToken('#1D212B', 58),
         color_key_pressed: makeToken('#323848', 78),
         color_key_action: makeToken('#171A22', 72),
@@ -894,7 +894,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#F2F2F2', 74),
-        color_bar_bg: makeToken('#F7F7F7', 70),
+        color_bar_bg: makeToken('#F2F2F2', 74),
         color_key_bg: makeToken('#FFFFFF', 84),
         color_key_pressed: makeToken('#D4D4D8', 88),
         color_key_action: makeToken('#E4E4E7', 80),
@@ -922,7 +922,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#16110E', 100),
-        color_bar_bg: makeToken('#1D1713', 100),
+        color_bar_bg: makeToken('#16110E', 100),
         color_key_bg: makeToken('#28201B', 100),
         color_key_pressed: makeToken('#42342C', 100),
         color_key_action: makeToken('#201915', 100),
@@ -950,7 +950,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#1B222D', 72),
-        color_bar_bg: makeToken('#212A38', 68),
+        color_bar_bg: makeToken('#1B222D', 72),
         color_key_bg: makeToken('#2B3647', 66),
         color_key_pressed: makeToken('#3B4B63', 82),
         color_key_action: makeToken('#232C3B', 74),
@@ -988,7 +988,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1.5dp',
       colors: {
         color_base_bg: makeToken('#080A12', 100),
-        color_bar_bg: makeToken('#0E1220', 100),
+        color_bar_bg: makeToken('#080A12', 100),
         color_key_bg: makeToken('#13182B', 100),
         color_key_pressed: makeToken('#2B355C', 100),
         color_key_action: makeToken('#1A213A', 100),
@@ -1016,7 +1016,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#07241D', 68),
-        color_bar_bg: makeToken('#07241D', 62),
+        color_bar_bg: makeToken('#07241D', 68),
         color_key_bg: makeToken('#0F3D32', 60),
         color_key_pressed: makeToken('#185E4D', 80),
         color_key_action: makeToken('#0B3027', 72),
@@ -1052,7 +1052,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#24170B', 70),
-        color_bar_bg: makeToken('#24170B', 64),
+        color_bar_bg: makeToken('#24170B', 70),
         color_key_bg: makeToken('#3D2713', 60),
         color_key_pressed: makeToken('#5C3B1C', 80),
         color_key_action: makeToken('#301E0E', 72),
@@ -1088,7 +1088,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#DDD5C7', 100),
-        color_bar_bg: makeToken('#E6DFD3', 100),
+        color_bar_bg: makeToken('#DDD5C7', 100),
         color_key_bg: makeToken('#F7F3EC', 100),
         color_key_pressed: makeToken('#C9BEAB', 100),
         color_key_action: makeToken('#D2C8B7', 100),
@@ -1124,7 +1124,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#F5E4D8', 100),
-        color_bar_bg: makeToken('#FAEEE5', 100),
+        color_bar_bg: makeToken('#F5E4D8', 100),
         color_key_bg: makeToken('#FFF9F5', 100),
         color_key_pressed: makeToken('#E8C7B2', 100),
         color_key_action: makeToken('#EED6C6', 100),
@@ -1154,7 +1154,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#1B130B', 100),
-        color_bar_bg: makeToken('#24190E', 100),
+        color_bar_bg: makeToken('#1B130B', 100),
         color_key_bg: makeToken('#342415', 100),
         color_key_pressed: makeToken('#54391F', 100),
         color_key_action: makeToken('#442E19', 100),
@@ -1182,7 +1182,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#1A0E1B', 100),
-        color_bar_bg: makeToken('#231324', 100),
+        color_bar_bg: makeToken('#1A0E1B', 100),
         color_key_bg: makeToken('#341C36', 100),
         color_key_pressed: makeToken('#542B57', 100),
         color_key_action: makeToken('#432345', 100),
@@ -1210,7 +1210,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0C1426', 100),
-        color_bar_bg: makeToken('#111C33', 100),
+        color_bar_bg: makeToken('#0C1426', 100),
         color_key_bg: makeToken('#1A2A4A', 100),
         color_key_pressed: makeToken('#294273', 100),
         color_key_action: makeToken('#22365E', 100),
@@ -1238,7 +1238,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#12180C', 100),
-        color_bar_bg: makeToken('#192110', 100),
+        color_bar_bg: makeToken('#12180C', 100),
         color_key_bg: makeToken('#253018', 100),
         color_key_pressed: makeToken('#3B4D25', 100),
         color_key_action: makeToken('#2E3D1D', 100),
@@ -1266,7 +1266,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#FFE4DC', 100),
-        color_bar_bg: makeToken('#FFEDE8', 100),
+        color_bar_bg: makeToken('#FFE4DC', 100),
         color_key_bg: makeToken('#FFF9F7', 100),
         color_key_pressed: makeToken('#FFC7B8', 100),
         color_key_action: makeToken('#FFD6CA', 100),
@@ -1294,7 +1294,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#EDE4FF', 100),
-        color_bar_bg: makeToken('#F4EEFF', 100),
+        color_bar_bg: makeToken('#EDE4FF', 100),
         color_key_bg: makeToken('#FDFBFF', 100),
         color_key_pressed: makeToken('#D5C2FF', 100),
         color_key_action: makeToken('#E2D4FF', 100),
@@ -1324,7 +1324,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#16161E', 100),
-        color_bar_bg: makeToken('#1A1B26', 100),
+        color_bar_bg: makeToken('#16161E', 100),
         color_key_bg: makeToken('#24283B', 100),
         color_key_pressed: makeToken('#363D59', 100),
         color_key_action: makeToken('#1F2335', 100),
@@ -1352,7 +1352,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1.5dp',
       colors: {
         color_base_bg: makeToken('#0B090A', 100),
-        color_bar_bg: makeToken('#120E10', 100),
+        color_bar_bg: makeToken('#0B090A', 100),
         color_key_bg: makeToken('#1C1619', 100),
         color_key_pressed: makeToken('#471822', 100),
         color_key_action: makeToken('#241B1F', 100),
@@ -1380,7 +1380,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#11111B', 100),
-        color_bar_bg: makeToken('#181825', 100),
+        color_bar_bg: makeToken('#11111B', 100),
         color_key_bg: makeToken('#1E1E2E', 100),
         color_key_pressed: makeToken('#313244', 100),
         color_key_action: makeToken('#262637', 100),
@@ -1408,7 +1408,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#E4EAD9', 100),
-        color_bar_bg: makeToken('#EDF2E4', 100),
+        color_bar_bg: makeToken('#E4EAD9', 100),
         color_key_bg: makeToken('#FAFDF6', 100),
         color_key_pressed: makeToken('#C9D6B6', 100),
         color_key_action: makeToken('#D5E0C5', 100),
@@ -1436,7 +1436,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#1A1210', 100),
-        color_bar_bg: makeToken('#221815', 100),
+        color_bar_bg: makeToken('#1A1210', 100),
         color_key_bg: makeToken('#31221E', 100),
         color_key_pressed: makeToken('#52342C', 100),
         color_key_action: makeToken('#3E2924', 100),
@@ -1464,7 +1464,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#FCEEF2', 72),
-        color_bar_bg: makeToken('#FFF5F8', 68),
+        color_bar_bg: makeToken('#FCEEF2', 72),
         color_key_bg: makeToken('#FFFFFF', 84),
         color_key_pressed: makeToken('#F0C9D6', 88),
         color_key_action: makeToken('#F6DCE5', 82),
@@ -1500,7 +1500,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#120D21', 68),
-        color_bar_bg: makeToken('#161029', 64),
+        color_bar_bg: makeToken('#120D21', 68),
         color_key_bg: makeToken('#21193B', 60),
         color_key_pressed: makeToken('#3A2B66', 80),
         color_key_action: makeToken('#1B1430', 72),
@@ -1536,7 +1536,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#CFD4DC', 100),
-        color_bar_bg: makeToken('#DCE0E7', 100),
+        color_bar_bg: makeToken('#CFD4DC', 100),
         color_key_bg: makeToken('#F3F5F8', 100),
         color_key_pressed: makeToken('#B8C0CC', 100),
         color_key_action: makeToken('#C3CAD5', 100),
@@ -1577,7 +1577,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1.5dp',
       colors: {
         color_base_bg: makeToken('#12091D', 100),
-        color_bar_bg: makeToken('#190D29', 100),
+        color_bar_bg: makeToken('#12091D', 100),
         color_key_bg: makeToken('#251438', 100),
         color_key_pressed: makeToken('#422063', 100),
         color_key_action: makeToken('#2F1947', 100),
@@ -1606,7 +1606,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1.5dp',
       colors: {
         color_base_bg: makeToken('#150E07', 100),
-        color_bar_bg: makeToken('#1E140A', 100),
+        color_bar_bg: makeToken('#150E07', 100),
         color_key_bg: makeToken('#2B1C0E', 100),
         color_key_pressed: makeToken('#4B3118', 100),
         color_key_action: makeToken('#362312', 100),
@@ -1635,7 +1635,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1.5dp',
       colors: {
         color_base_bg: makeToken('#061316', 100),
-        color_bar_bg: makeToken('#0A1C21', 100),
+        color_bar_bg: makeToken('#061316', 100),
         color_key_bg: makeToken('#0E272D', 100),
         color_key_pressed: makeToken('#18444F', 100),
         color_key_action: makeToken('#13333B', 100),
@@ -1666,7 +1666,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#E4EDE0', 100),
-        color_bar_bg: makeToken('#EDF4EA', 100),
+        color_bar_bg: makeToken('#E4EDE0', 100),
         color_key_bg: makeToken('#F9FCF7', 100),
         color_key_pressed: makeToken('#CBE0C3', 100),
         color_key_action: makeToken('#D6E6CF', 100),
@@ -1695,7 +1695,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#EAE3F5', 100),
-        color_bar_bg: makeToken('#F2ECFA', 100),
+        color_bar_bg: makeToken('#EAE3F5', 100),
         color_key_bg: makeToken('#FCF9FF', 100),
         color_key_pressed: makeToken('#D4C6EB', 100),
         color_key_action: makeToken('#DFD4F0', 100),
@@ -1724,7 +1724,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#E1EEF8', 100),
-        color_bar_bg: makeToken('#EBF4FC', 100),
+        color_bar_bg: makeToken('#E1EEF8', 100),
         color_key_bg: makeToken('#F7FBFF', 100),
         color_key_pressed: makeToken('#C2DCF0', 100),
         color_key_action: makeToken('#D0E5F5', 100),
@@ -1755,7 +1755,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#1B110C', 100),
-        color_bar_bg: makeToken('#241710', 100),
+        color_bar_bg: makeToken('#1B110C', 100),
         color_key_bg: makeToken('#302018', 100),
         color_key_pressed: makeToken('#4C3326', 100),
         color_key_action: makeToken('#271A13', 100),
@@ -1792,7 +1792,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0F1521', 100),
-        color_bar_bg: makeToken('#151E2E', 100),
+        color_bar_bg: makeToken('#0F1521', 100),
         color_key_bg: makeToken('#202C42', 100),
         color_key_pressed: makeToken('#324466', 100),
         color_key_action: makeToken('#1A2436', 100),
@@ -1829,7 +1829,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0C1714', 100),
-        color_bar_bg: makeToken('#12211D', 100),
+        color_bar_bg: makeToken('#0C1714', 100),
         color_key_bg: makeToken('#1A2E28', 100),
         color_key_pressed: makeToken('#2A4A40', 100),
         color_key_action: makeToken('#152520', 100),
@@ -1868,7 +1868,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#1B0D12', 100),
-        color_bar_bg: makeToken('#241218', 100),
+        color_bar_bg: makeToken('#1B0D12', 100),
         color_key_bg: makeToken('#341A23', 100),
         color_key_pressed: makeToken('#542938', 100),
         color_key_action: makeToken('#42212D', 100),
@@ -1897,7 +1897,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0E1124', 100),
-        color_bar_bg: makeToken('#141833', 100),
+        color_bar_bg: makeToken('#0E1124', 100),
         color_key_bg: makeToken('#1E2447', 100),
         color_key_pressed: makeToken('#303A70', 100),
         color_key_action: makeToken('#262E59', 100),
@@ -1926,7 +1926,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#E5EEDB', 100),
-        color_bar_bg: makeToken('#EEF5E6', 100),
+        color_bar_bg: makeToken('#E5EEDB', 100),
         color_key_bg: makeToken('#F9FCF5', 100),
         color_key_pressed: makeToken('#CBE0B8', 100),
         color_key_action: makeToken('#D6E6C8', 100),
@@ -1957,7 +1957,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#0A1A36', 68),
-        color_bar_bg: makeToken('#0A1A36', 62),
+        color_bar_bg: makeToken('#0A1A36', 68),
         color_key_bg: makeToken('#142E5C', 62),
         color_key_pressed: makeToken('#1F478A', 80),
         color_key_action: makeToken('#0F244A', 72),
@@ -1994,7 +1994,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#F2ECFC', 74),
-        color_bar_bg: makeToken('#F8F4FF', 70),
+        color_bar_bg: makeToken('#F2ECFC', 74),
         color_key_bg: makeToken('#FFFFFF', 85),
         color_key_pressed: makeToken('#DDD0F7', 88),
         color_key_action: makeToken('#E8DFFA', 82),
@@ -2031,7 +2031,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       borderWidth: '1dp',
       colors: {
         color_base_bg: makeToken('#12100C', 70),
-        color_bar_bg: makeToken('#17140F', 66),
+        color_bar_bg: makeToken('#12100C', 70),
         color_key_bg: makeToken('#242017', 62),
         color_key_pressed: makeToken('#3D3525', 80),
         color_key_action: makeToken('#1C1912', 74),

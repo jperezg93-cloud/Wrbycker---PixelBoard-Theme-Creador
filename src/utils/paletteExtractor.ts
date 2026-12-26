@@ -94,7 +94,7 @@ export function buildThemeFromSeed(
       prefer_key_border: true,
       colors: {
         color_base_bg: makeToken(baseHex, options.translucent ? 76 : 100),
-        color_bar_bg: makeToken(barHex, options.translucent ? 72 : 100),
+        color_bar_bg: makeToken(baseHex, options.translucent ? 76 : 100),
         color_key_bg: makeToken(keyHex, options.translucent ? 86 : 100),
         color_key_pressed: makeToken(pressedHex, options.translucent ? 88 : 100),
         color_key_action: makeToken(actionHex, options.translucent ? 82 : 100),
@@ -133,7 +133,7 @@ export function buildThemeFromSeed(
     prefer_key_border: options.translucent ? true : options.baseConfig.prefer_key_border,
     colors: {
       color_base_bg: makeToken(baseHex, options.translucent ? 68 : 100),
-      color_bar_bg: makeToken(barHex, options.translucent ? 62 : 100),
+      color_bar_bg: makeToken(baseHex, options.translucent ? 68 : 100),
       color_key_bg: makeToken(keyHex, options.translucent ? 58 : 100),
       color_key_pressed: makeToken(pressedHex, options.translucent ? 78 : 100),
       color_key_action: makeToken(actionHex, options.translucent ? 70 : 100),

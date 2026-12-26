@@ -65,7 +65,7 @@ export const COLOR_FIELDS_META: ColorFieldMeta[] = [
   {
     key: 'color_bar_bg',
     label: 'Barra superior de sugerencias',
-    hint: 'Herramientas y texto predictivo',
+    hint: 'Sincronizada con el fondo salvo cambio manual',
     group: 'Superficies',
   },
   {
@@ -231,7 +231,23 @@ function resolvePalette(config: ThemeConfig) {
     isSolidTheme ? toSolidOpaqueHex(tok, solidBackdrop) : tokenToGboardHex(tok);
 
   const baseBg = formatSurface(c.color_base_bg);
-  const barBg = formatSurface(c.color_bar_bg);
+  const rawBarBg = formatSurface(c.color_bar_bg);
+  const hasTwoToneHeader =
+    c.color_bar_bg.hex.toUpperCase() !== c.color_base_bg.hex.toUpperCase() ||
+    c.color_bar_bg.alpha !== c.color_base_bg.alpha;
+  const barBg = hasTwoToneHeader ? rawBarBg : baseBg;
+  const useTexture = Boolean(config.texture.enabled);
+  // Prevent double-alpha darkening and bg_texture seam when header is unified with keyboard base
+  const headerBgValue = hasTwoToneHeader
+    ? '@color_header'
+    : useTexture || !isSolidTheme
+      ? 'transparent'
+      : '@color_base';
+  const headerTabBgValue =
+    !hasTwoToneHeader && (useTexture || !isSolidTheme)
+      ? 'transparent'
+      : '@web_color_bg';
+
   const panelBg = formatSurface(c.color_panel_bg);
   const popupBg = formatSurface(c.color_popup_bg);
   const keyBg = formatSurface(c.color_key_bg);
@@ -273,17 +289,20 @@ function resolvePalette(config: ThemeConfig) {
         ? keyBg
         : panelBg;
 
-  // Header & expression secondary icons (stickers / GIF / inactive tabs):
-  // Guarantee crisp contrast (>= 5.5:1) against barBg / panelBg, especially in light themes like Matcha.
-  const barComp = rgbToHex6(compositeTokenOverBg(c.color_bar_bg, solidBackdrop));
+  // Header & expression secondary icons (voice/AI, menu, stickers / GIF / inactive tabs):
+  // Guarantee crisp contrast against the effective (unified or two-tone) barBg / panelBg.
+  const effectiveBarToken = hasTwoToneHeader ? c.color_bar_bg : c.color_base_bg;
+  const barComp = rgbToHex6(compositeTokenOverBg(effectiveBarToken, solidBackdrop));
   const panelComp = rgbToHex6(compositeTokenOverBg(c.color_panel_bg, solidBackdrop));
+  const textOverBar = getContrastRatio(hexToRgb(c.color_text.hex), hexToRgb(barComp));
+  const headerIcon = textOverBar >= 4.5 ? text : getReadableOnColor(barComp);
   const secOverBar = getContrastRatio(hexToRgb(c.color_text_sec.hex), hexToRgb(barComp));
   const secOverPanel = getContrastRatio(
     hexToRgb(c.color_text_sec.hex),
     hexToRgb(panelComp)
   );
   const headerInactive =
-    secOverBar >= 5.5 && secOverPanel >= 5.5 ? textSec : text;
+    secOverBar >= 5.5 && secOverPanel >= 5.5 ? textSec : headerIcon;
 
   const accentOverPanel = getContrastRatio(
     hexToRgb(c.color_accent.hex),
@@ -294,6 +313,9 @@ function resolvePalette(config: ThemeConfig) {
   return {
     baseBg,
     barBg,
+    headerBgValue,
+    headerTabBgValue,
+    headerIcon,
     panelBg,
     popupBg,
     keyBg,
@@ -373,6 +395,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
 
   const lines: string[] = [
     `@def color_header ${p.barBg};`,
+    `@def color_header_icon ${p.headerIcon};`,
     `@def color_base ${p.baseBg};`,
     `@def color_icon_action ${p.accentOnColor};`,
     `/* This value is not used for action key background, since it is special on material theme. */`,
@@ -416,7 +439,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def color_state_dashboard_mask ${p.keyBg};`,
     `@def color_keyboard_separator ${p.baseBg};`,
     `@def color_keyboard_separator_numpad ${p.baseBg};`,
-    `@def color_keyboard_top_separator ${p.keyBg};`,
+    `@def color_keyboard_top_separator ${p.barBg};`,
     `/* Undocumented */`,
     `@def color_candidate_separator ${p.headerInactive};`,
     `/* Undocumented */`,
@@ -739,14 +762,15 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '}',
     '.keyboard-base-area,',
     '.keyboard-header-area,',
+    '.keyboard-header-view,',
     '.candidates-area,',
     '.candidates-area.expanded {',
     '  background_shape: rectangle;',
-    '  background_color: @color_header;',
+    `  background_color: ${p.headerBgValue};`,
     '  color: @color_header;',
     '}',
     '.icon.for-access-point-icon {',
-    '  color: @web_color_label;',
+    '  color: @color_header_icon;',
     '  alpha: 1;',
     '}',
     '.navbar,',
@@ -767,10 +791,10 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
       : []),
     '}',
     '.keyboard-header-area,',
+    '.keyboard-header-view,',
     '.keyboard-clipboard-offoverlay,',
-    '.keyboard-header-area.for-handwriting,',
-    '.popup {',
-    '  background_color: @color_header;',
+    '.keyboard-header-area.for-handwriting {',
+    `  background_color: ${p.headerBgValue};`,
     '}',
     '.label,',
     '.label.for-dashboard-key,',
@@ -876,9 +900,11 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  background_color: @web_color_secondary_key_bg;',
     '}',
     '.keytop.for-candidate-key,',
-    '.keytop.transparent,',
-    '.keytop.for-prime-header-tab {',
+    '.keytop.transparent {',
     '  background_color: @web_color_bg;',
+    '}',
+    '.keytop.for-prime-header-tab {',
+    `  background_color: ${p.headerTabBgValue};`,
     '}',
     '.notice.for-notice-key {',
     '  color: @color_notice_text;',
@@ -1077,7 +1103,8 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  color: @color_icon_action;',
     '}',
     '.voiceime-mic-icon {',
-    '  color: @web_color_label;',
+    '  color: @color_header_icon;',
+    '  alpha: 1;',
     '}',
     '.tooltip.icon {',
     '  color: @web_color_accent;',
@@ -1686,10 +1713,30 @@ export function auditRboardTheme(
     status: contrastStatus,
   });
 
+  const hasTwoToneHeader =
+    config.colors.color_bar_bg.hex.toUpperCase() !==
+      config.colors.color_base_bg.hex.toUpperCase() ||
+    config.colors.color_bar_bg.alpha !== config.colors.color_base_bg.alpha;
+  const effectiveBarToken = hasTwoToneHeader
+    ? config.colors.color_bar_bg
+    : config.colors.color_base_bg;
+  const headerRgb = compositeTokenOverBg(effectiveBarToken, refBackdrop);
+  const headerIconBase = compositeTokenOverBg(
+    config.colors.color_text,
+    rgbToHex6(headerRgb)
+  );
+  const headerTextRatio = getContrastRatio(headerIconBase, headerRgb);
+  const headerIconFallback = getReadableOnColor(rgbToHex6(headerRgb));
+  const headerRatio =
+    headerTextRatio >= 4.5
+      ? headerTextRatio
+      : getContrastRatio(hexToRgb(headerIconFallback), headerRgb);
+
   const statePairs = [
     { label: ':pressed', ratio: pressedRatio },
     { label: 'popup', ratio: popupRatio },
     { label: 'spacebar', ratio: spacebarRatio },
+    { label: 'header', ratio: headerRatio },
   ];
   const statesMin = Math.min(...statePairs.map((p) => p.ratio));
   const statesLow = statePairs
@@ -1702,10 +1749,10 @@ export function auditRboardTheme(
   checks.push({
     id: 'wcag-contrast-states',
     category: 'Contraste',
-    title: `Estados :pressed (${pressedRatio.toFixed(2)}:1) · popup (${popupRatio.toFixed(2)}:1) · spacebar (${spacebarRatio.toFixed(2)}:1)`,
+    title: `Estados :pressed (${pressedRatio.toFixed(2)}:1) · popup (${popupRatio.toFixed(2)}:1) · spacebar (${spacebarRatio.toFixed(2)}:1) · header (${headerRatio.toFixed(2)}:1)`,
     detail:
       statesLow.length === 0
-        ? 'Cumple WCAG AA en teclas pulsadas (:pressed), burbuja popup y etiqueta de barra espaciadora.'
+        ? 'Cumple WCAG AA en teclas pulsadas (:pressed), burbuja popup, barra espaciadora e iconos de cabecera (voz/menu).'
         : statesMin >= 3.0
           ? `Contraste justo (< 4.5:1) en: ${statesLow.join(', ')}.`
           : `Contraste bajo (< 3.0:1) en: ${statesLow.join(', ')}. Ajusta fondo o texto para mantener legibilidad.`,

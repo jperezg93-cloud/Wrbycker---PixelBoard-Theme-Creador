@@ -199,12 +199,17 @@ export async function generateShowcaseCardBlob(
     ctx.fillRect(phoneX, kbY, phoneW, kbH);
   }
 
-  // Suggestion bar
+  // Suggestion bar (seamless with base background unless explicitly two-tone)
   const barH = 48;
-  ctx.fillStyle = tokenToCssRgba(c.color_bar_bg);
-  ctx.fillRect(phoneX, kbY, phoneW, barH);
-  ctx.fillStyle = tokenToCssRgba(c.color_border);
-  ctx.fillRect(phoneX, kbY + barH - 1, phoneW, 1);
+  const hasTwoToneHeader =
+    c.color_bar_bg.hex.toUpperCase() !== c.color_base_bg.hex.toUpperCase() ||
+    c.color_bar_bg.alpha !== c.color_base_bg.alpha;
+  if (hasTwoToneHeader) {
+    ctx.fillStyle = tokenToCssRgba(c.color_bar_bg);
+    ctx.fillRect(phoneX, kbY, phoneW, barH);
+    ctx.fillStyle = tokenToCssRgba(c.color_border);
+    ctx.fillRect(phoneX, kbY + barH - 1, phoneW, 1);
+  }
 
   ctx.fillStyle = tokenToCssRgba(c.color_text_sec);
   ctx.font = '500 16px "Plus Jakarta Sans", system-ui, sans-serif';

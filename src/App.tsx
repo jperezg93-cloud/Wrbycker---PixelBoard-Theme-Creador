@@ -244,13 +244,25 @@ export default function App() {
 
   const handleUpdateColor = (key: keyof ThemeColors, next: ColorToken) => {
     setActivePresetId(null);
-    setConfig((prev) => ({
-      ...prev,
-      colors: {
+    setConfig((prev) => {
+      const nextColors: ThemeColors = {
         ...prev.colors,
         [key]: next,
-      },
-    }));
+      };
+      if (key === 'color_base_bg') {
+        const wasSynced =
+          prev.colors.color_bar_bg.hex.toUpperCase() ===
+            prev.colors.color_base_bg.hex.toUpperCase() &&
+          prev.colors.color_bar_bg.alpha === prev.colors.color_base_bg.alpha;
+        if (wasSynced) {
+          nextColors.color_bar_bg = { ...next };
+        }
+      }
+      return {
+        ...prev,
+        colors: nextColors,
+      };
+    });
   };
 
   const handleUpdateTexture = (patch: Partial<ThemeConfig['texture']>) => {

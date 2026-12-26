@@ -17,7 +17,13 @@ import {
   Wand2,
 } from 'lucide-react';
 import { ThemeConfig } from '../types/theme';
-import { getReadableOnColor, tokenToCssRgba } from '../utils/color';
+import {
+  compositeTokenOverBg,
+  getContrastRatio,
+  getReadableOnColor,
+  hexToRgb,
+  tokenToCssRgba,
+} from '../utils/color';
 
 type BackdropMode = 'photo' | 'nothing' | 'chat-light' | 'chat-dark';
 type KeyboardView = 'qwerty' | 'symbols' | 'emoji' | 'clipboard';
@@ -347,9 +353,27 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
     return Number.isNaN(num) ? '1px' : `${num}px`;
   }, [effectiveBorders, config.borderWidth]);
 
+  const hasTwoToneHeader =
+    c.color_bar_bg.hex.toUpperCase() !== c.color_base_bg.hex.toUpperCase() ||
+    c.color_bar_bg.alpha !== c.color_base_bg.alpha;
+  const effectiveBarToken = hasTwoToneHeader ? c.color_bar_bg : c.color_base_bg;
+  const barBackdrop = config.is_light_theme ? '#E8ECF2' : '#12141A';
+  const barCompRgb = compositeTokenOverBg(effectiveBarToken, barBackdrop);
+  const barCompHex =
+    '#' +
+    [barCompRgb.r, barCompRgb.g, barCompRgb.b]
+      .map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase();
+  const headerIconColor =
+    getContrastRatio(hexToRgb(c.color_text.hex), barCompRgb) >= 4.5
+      ? tokenToCssRgba(c.color_text)
+      : getReadableOnColor(barCompHex);
+
   const colors = {
     baseBg: tokenToCssRgba(c.color_base_bg),
-    barBg: tokenToCssRgba(c.color_bar_bg),
+    barBg: tokenToCssRgba(effectiveBarToken),
+    headerIcon: headerIconColor,
     keyBg: tokenToCssRgba(c.color_key_bg),
     keyPressed: tokenToCssRgba(c.color_key_pressed),
     keyAction: tokenToCssRgba(c.color_key_action),
@@ -659,12 +683,16 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                 backgroundPosition: 'center',
               }}
             >
-              {/* .candidates-area / .header-area / .strip-area */}
+              {/* .candidates-area / .keyboard-header-area / .keyboard-header-view */}
               <div
                 className="flex items-center justify-between px-2.5 h-10"
                 style={{
-                  backgroundColor: colors.barBg,
-                  borderBottom: `1px solid ${colors.border}`,
+                  backgroundColor: hasTwoToneHeader
+                    ? colors.barBg
+                    : 'transparent',
+                  borderBottom: hasTwoToneHeader
+                    ? `1px solid ${colors.border}`
+                    : 'none',
                 }}
               >
                 <div className="flex items-center gap-1">
@@ -675,7 +703,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     }
                     className="p-1.5 rounded-md cursor-pointer transition-opacity hover:opacity-80"
                     style={{
-                      color: view === 'emoji' ? colors.accent : colors.text,
+                      color:
+                        view === 'emoji' ? colors.accent : colors.headerIcon,
                     }}
                     title="Alternar panel de emojis"
                   >
@@ -688,7 +717,10 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     }
                     className="p-1.5 rounded-md cursor-pointer transition-opacity hover:opacity-80"
                     style={{
-                      color: view === 'clipboard' ? colors.accent : colors.text,
+                      color:
+                        view === 'clipboard'
+                          ? colors.accent
+                          : colors.headerIcon,
                     }}
                     title="Alternar portapapeles"
                   >
@@ -725,7 +757,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     onClick={() => setTypedText((p) => p + 'Rboard ')}
                     translate="no"
                     className="notranslate cursor-pointer truncate"
-                    style={{ color: colors.text }}
+                    style={{ color: colors.headerIcon }}
                   >
                     Rboard
                   </button>
@@ -745,7 +777,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1">
-                  <span className="p-1" style={{ color: colors.text }}>
+                  <span className="p-1" style={{ color: colors.headerIcon }}>
                     <Mic className="h-4 w-4" />
                   </span>
                 </div>
