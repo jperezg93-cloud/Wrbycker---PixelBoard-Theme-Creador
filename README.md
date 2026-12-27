@@ -18,7 +18,7 @@ La compatibilidad puede variar según la versión y el método de importación d
 ## Abrir
 
 - [PixelBoard Studio](https://jperezg93-cloud.github.io/Wrbycker---PixelBoard-Theme-Creador/)
-- [Puerta principal](https://sites.google.com/view/wrbycker)
+- [Puerta principal](https://jperezg93-cloud.github.io/Wrbycker/)
 
 ## Licencia
 
