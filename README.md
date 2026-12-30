@@ -1,8 +1,8 @@
-![wrbycker · pixelboard studio](assets/cover-pixelboard-studio.png)
+![wrbycker · PixelBoard Studio](assets/cover-pixelboard-studio.png)
 
-# wrbycker · pixelboard studio
+# wrbycker · PixelBoard Studio
 
-Creador visual de temas para [PixelBoard](https://github.com/Akshayykadam/PixelBoard), el mod de Gboard de Akshay Kadam. **Sin root y sin parches**: eliges un tema, exportas el `.zip` y lo importas en el teclado.
+**PixelBoard Studio** es un estudio visual para hacer temas de [PixelBoard](https://github.com/Akshayykadam/PixelBoard), el mod de Gboard de Akshay Kadam. **Sin root y sin parches**: eliges un tema, exportas el `.zip` y lo importas en el teclado.
 
 Funciona en el navegador y es un producto público de wrbycker dentro de Universe, guiado por la filosofía **Satisfacción por ambos lados**.
 
@@ -34,7 +34,7 @@ La compatibilidad puede variar según la versión del mod. Conserva una copia de
 
 ## English
 
-PixelBoard Studio is a free theme creator for [PixelBoard](https://github.com/Akshayykadam/PixelBoard), Akshay Kadam's Gboard mod. No root, no patching: export the `.zip` and import it from **Theme > Custom themes**.
+**PixelBoard Studio** is a free visual studio for making [PixelBoard](https://github.com/Akshayykadam/PixelBoard) themes. PixelBoard is Akshay Kadam's Gboard mod. No root, no patching: export the `.zip` and import it from **Theme > Custom themes**.
 
 ## Créditos
 
