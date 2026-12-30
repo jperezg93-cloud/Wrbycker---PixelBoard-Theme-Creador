@@ -107,11 +107,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
                   gratuitamente a la comunidad.
                 </p>
                 <p className="text-xs font-semibold text-[#75EBCB]">
-                  Creado por Jael ·{' '}
-                  <span translate="no" className="notranslate">
-                    WrBycker
-                  </span>
-                  .
+                  Created by Jael
                 </p>
               </div>
 

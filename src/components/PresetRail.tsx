@@ -10,7 +10,7 @@ interface PresetRailProps {
   variant?: 'desktop' | 'mobile';
 }
 
-const CATEGORY_LABELS: Record<PresetCategory, { label: string; technical?: boolean }> = {
+export const CATEGORY_LABELS: Record<PresetCategory, { label: string; technical?: boolean }> = {
   Todos: { label: 'Todos' },
   Premium: { label: 'Premium', technical: true },
   Glass: { label: 'Cristal' },
@@ -26,7 +26,7 @@ const CATEGORY_LABELS: Record<PresetCategory, { label: string; technical?: boole
 const MINI_ROW_1 = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I'];
 const MINI_ROW_2 = ['A', 'S', 'D', 'F', 'G', 'H', 'J'];
 
-const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset }) => {
+export const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset }) => {
   const c = preset.config.colors;
   const baseBg = tokenToCssRgba(c.color_base_bg);
   const keyBg = tokenToCssRgba(c.color_key_bg);
