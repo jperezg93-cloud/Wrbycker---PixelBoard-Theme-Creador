@@ -1,14 +1,29 @@
 import { ThemeTextureConfig } from '../types/theme';
 import { clamp, hexToRgb } from './color';
+import { PATTERN_SIZE, drawPattern, isKnownPattern } from './patterns';
 
-const TEXTURE_WIDTH = 540;
-const TEXTURE_HEIGHT = 360;
+const FROSTED_WIDTH = 540;
+const FROSTED_HEIGHT = 360;
+// Resolución del dibujo en pantalla; el archivo exportado usa PATTERN_SIZE.
+const PATTERN_PREVIEW_SIZE = 720;
+
+export function hasActivePattern(config: ThemeTextureConfig): boolean {
+  return config.enabled && isKnownPattern(config.pattern);
+}
 
 /**
  * Renders a deterministic vertical gradient + frosted micro-noise + soft vertical sheen
  * onto an HTML5 Canvas so Android gets a frosted look without CSS backdrop-filter.
+ * Con un dibujo, el lienzo es cuadrado para cubrir el teclado entero: Gboard lo
+ * ajusta al ancho y lo alinea abajo.
  */
-export function renderBgTextureCanvas(config: ThemeTextureConfig): HTMLCanvasElement {
+export function renderBgTextureCanvas(
+  config: ThemeTextureConfig,
+  patternSize = PATTERN_SIZE
+): HTMLCanvasElement {
+  const pattern = isKnownPattern(config.pattern) ? config.pattern : null;
+  const TEXTURE_WIDTH = pattern ? patternSize : FROSTED_WIDTH;
+  const TEXTURE_HEIGHT = pattern ? patternSize : FROSTED_HEIGHT;
   const canvas = document.createElement('canvas');
   canvas.width = TEXTURE_WIDTH;
   canvas.height = TEXTURE_HEIGHT;
@@ -26,6 +41,8 @@ export function renderBgTextureCanvas(config: ThemeTextureConfig): HTMLCanvasEle
   grad.addColorStop(1, `rgba(${bottomRgb.r}, ${bottomRgb.g}, ${bottomRgb.b}, ${bottomA})`);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+
+  if (pattern) drawPattern(ctx, pattern);
 
   // Subtle top glass sheen highlight
   if (config.sheenIntensity > 0) {
@@ -74,8 +91,11 @@ export function renderBgTextureCanvas(config: ThemeTextureConfig): HTMLCanvasEle
   return canvas;
 }
 
-export function generateBgTextureDataUrl(config: ThemeTextureConfig): string {
-  const canvas = renderBgTextureCanvas(config);
+export function generateBgTextureDataUrl(
+  config: ThemeTextureConfig,
+  patternSize = PATTERN_PREVIEW_SIZE
+): string {
+  const canvas = renderBgTextureCanvas(config, patternSize);
   return canvas.toDataURL('image/png');
 }
 
@@ -91,4 +111,14 @@ export function generateBgTextureBlob(config: ThemeTextureConfig): Promise<Blob>
       1.0
     );
   });
+}
+
+/** Colocación CSS equivalente a la de Gboard: a lo ancho y alineada abajo. */
+export function getTextureCssPlacement(config: ThemeTextureConfig): {
+  backgroundSize: string;
+  backgroundPosition: string;
+} {
+  return hasActivePattern(config)
+    ? { backgroundSize: '100% auto', backgroundPosition: 'bottom' }
+    : { backgroundSize: 'cover', backgroundPosition: 'center' };
 }

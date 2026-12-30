@@ -4,16 +4,19 @@ import { PRESET_CATEGORIES, THEME_PRESETS } from '../data/presets';
 import { PresetCategory, ThemePreset } from '../types/theme';
 import { generateBgTextureDataUrl } from '../utils/texture';
 import { CompactKeyboardPreview } from './KeyboardSimulator';
-import { CATEGORY_LABELS, MiniKeyboardThumb } from './PresetRail';
+import { CATEGORY_LABELS, MiniKeyboardThumb, getPresetBadge } from './PresetRail';
 
 type GalleryFilter = PresetCategory | 'Oscuros' | 'Claros';
 
 const FILTERS: GalleryFilter[] = [
   'Todos',
+  'Exclusivos',
   'Premium',
   'Oscuros',
   'Claros',
-  ...PRESET_CATEGORIES.filter((c) => c !== 'Todos' && c !== 'Premium'),
+  ...PRESET_CATEGORIES.filter(
+    (c) => c !== 'Todos' && c !== 'Exclusivos' && c !== 'Premium'
+  ),
 ];
 
 function matches(preset: ThemePreset, filter: GalleryFilter): boolean {
@@ -139,7 +142,9 @@ export const ThemeGallery: React.FC<ThemeGalleryProps> = ({
               <button
                 type="button"
                 data-preset-id={preset.id}
-                aria-label={`Ver ${preset.name}${preset.isPremium ? ', Premium' : ''}`}
+                aria-label={['Ver ' + preset.name, getPresetBadge(preset)]
+                  .filter(Boolean)
+                  .join(', ')}
                 aria-current={activePresetId === preset.id || undefined}
                 onClick={() => onPreview(preset)}
                 className={`pb-focus flex h-full w-full flex-col gap-2.5 rounded-2xl border bg-[#0B0E19] p-2.5 text-left cursor-pointer ${
@@ -149,19 +154,23 @@ export const ThemeGallery: React.FC<ThemeGalleryProps> = ({
                 }`}
               >
                 <MiniKeyboardThumb preset={preset} />
-                <span className="flex w-full items-start justify-between gap-1.5 px-0.5">
+                <span
+                  className={`flex w-full items-start justify-between gap-x-1.5 px-0.5 ${
+                    preset.category === 'Exclusivos' ? 'flex-wrap' : ''
+                  }`}
+                >
                   <span
                     translate="no"
                     className="notranslate min-w-0 text-[13px] font-semibold leading-snug text-[#FDFDFD]"
                   >
                     {preset.name}
                   </span>
-                  {preset.isPremium && (
+                  {filter !== 'Exclusivos' && getPresetBadge(preset) && (
                     <span
                       translate="no"
                       className="notranslate shrink-0 text-[11px] font-semibold leading-[18px] text-[#75EBCB]"
                     >
-                      Premium
+                      {getPresetBadge(preset)}
                     </span>
                   )}
                 </span>

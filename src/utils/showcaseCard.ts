@@ -1,6 +1,6 @@
 import { ThemeConfig } from '../types/theme';
 import { getReadableOnColor, tokenToCssRgba, tokenToHexLabel } from './color';
-import { renderBgTextureCanvas } from './texture';
+import { hasActivePattern, renderBgTextureCanvas } from './texture';
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -86,7 +86,11 @@ export async function generateShowcaseCardBlob(
       : config.keyShape === 'expressive'
         ? 'Expressive'
         : 'Material 3',
-    config.texture.enabled ? 'PNG Esmerilado' : null,
+    config.texture.enabled
+      ? hasActivePattern(config.texture)
+        ? 'Dibujo propio'
+        : 'PNG Esmerilado'
+      : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -193,7 +197,21 @@ export async function generateShowcaseCardBlob(
 
   if (config.texture.enabled) {
     const texCanvas = renderBgTextureCanvas(config.texture);
-    ctx.drawImage(texCanvas, phoneX, kbY, phoneW, kbH);
+    // Un dibujo se ajusta al ancho y se alinea abajo, sin deformarse.
+    const cropH = hasActivePattern(config.texture)
+      ? Math.min(texCanvas.height, (texCanvas.width * kbH) / phoneW)
+      : texCanvas.height;
+    ctx.drawImage(
+      texCanvas,
+      0,
+      texCanvas.height - cropH,
+      texCanvas.width,
+      cropH,
+      phoneX,
+      kbY,
+      phoneW,
+      kbH
+    );
   } else {
     ctx.fillStyle = tokenToCssRgba(c.color_base_bg);
     ctx.fillRect(phoneX, kbY, phoneW, kbH);
@@ -231,7 +249,8 @@ export async function generateShowcaseCardBlob(
       : config.keyShape === 'expressive'
         ? 18
         : 10;
-  const showBorders = config.prefer_key_border;
+  const showBorders =
+    config.prefer_key_border && config.borderWidth !== '0dp';
   const borderW = showBorders ? Math.max(1, parseFloat(config.borderWidth) || 1) : 0;
 
   const drawKey = (

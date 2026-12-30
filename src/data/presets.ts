@@ -1,8 +1,10 @@
 import { PresetCategory, ThemePreset } from '../types/theme';
 import { makeToken } from '../utils/color';
+import { EXCLUSIVE_PRESETS } from './exclusivePresets';
 
 export const PRESET_CATEGORIES: PresetCategory[] = [
   'Todos',
+  'Exclusivos',
   'Premium',
   'Glass',
   'Sólido',
@@ -2053,6 +2055,9 @@ export const THEME_PRESETS: ThemePreset[] = [
       },
     },
   },
+
+  // === EXCLUSIVOS · 20 TEMAS CON DIBUJO PROPIO ===
+  ...EXCLUSIVE_PRESETS,
 ];
 
 export const DEFAULT_THEME_CONFIG = structuredClone(THEME_PRESETS[0].config);

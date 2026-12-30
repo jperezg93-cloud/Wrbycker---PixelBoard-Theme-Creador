@@ -16,6 +16,7 @@ import {
   ThemeConfig,
 } from '../types/theme';
 import { tokenToCssRgba } from '../utils/color';
+import { PATTERN_SIZE, isKnownPattern } from '../utils/patterns';
 import { COLOR_FIELDS_META, getCornerRadiusDp } from '../utils/rboard';
 import { ColorControlRow } from './ColorControlRow';
 
@@ -157,6 +158,9 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
   const isMobileSlice = sectionFilter !== 'all';
   const showDesign = sectionFilter === 'all' || sectionFilter === 'design';
   const showColor = sectionFilter === 'all' || sectionFilter === 'color';
+  const pattern = isKnownPattern(config.texture.pattern)
+    ? config.texture.pattern
+    : null;
   const showBackground =
     sectionFilter === 'all' || sectionFilter === 'background';
 
@@ -587,7 +591,8 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                 <Layers className="h-4 w-4 text-[#75EBCB] shrink-0" />
                 <div className="min-w-0 flex-1">
                   <h2 className="text-sm font-semibold text-white">
-                    Vidrio esmerilado nativo (
+                    {pattern ? 'Dibujo de fondo' : 'Vidrio esmerilado nativo'}{' '}
+                    (
                     <span translate="no" className="notranslate">
                       PNG
                     </span>
@@ -616,7 +621,11 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                 onToggle={() =>
                   onUpdateTexture({ enabled: !config.texture.enabled })
                 }
-                ariaLabel="Activar textura esmerilada PNG"
+                ariaLabel={
+                  pattern
+                    ? 'Activar dibujo de fondo PNG'
+                    : 'Activar textura esmerilada PNG'
+                }
               />
             </div>
 
@@ -626,134 +635,170 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                   <img
                     src={texturePreviewUrl}
                     alt="Vista previa de bg_texture.png"
-                    className="h-full w-full object-cover"
+                    className={`h-full w-full object-cover ${pattern ? 'object-bottom' : ''}`}
                   />
                   <span
                     translate="no"
                     className="notranslate absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 font-mono text-[10px] text-slate-200"
                   >
-                    540×360 PNG
+                    {pattern
+                      ? `${PATTERN_SIZE}×${PATTERN_SIZE}`
+                      : '540×360'}{' '}
+                    PNG
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <span className="text-xs font-medium text-slate-300">
-                      Tono superior
-                    </span>
-                    <div className="mt-1.5 flex min-h-[44px] items-center gap-2.5">
-                      <input
-                        type="color"
-                        value={config.texture.topColor}
-                        onChange={(e) =>
-                          onUpdateTexture({
-                            topColor: e.target.value.toUpperCase(),
-                          })
-                        }
-                        className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer shrink-0"
-                        aria-label="Color superior de textura"
-                      />
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={config.texture.topAlpha}
-                        onChange={(e) =>
-                          onUpdateTexture({ topAlpha: Number(e.target.value) })
-                        }
-                        className="studio-slider flex-1 min-w-0"
-                        aria-label="Opacidad superior de textura"
-                      />
-                      <span className="font-mono text-xs tabular-nums text-slate-300 w-9 text-right shrink-0">
-                        {config.texture.topAlpha}%
-                      </span>
+                {pattern ? (
+                  <fieldset>
+                    <legend className="text-xs font-medium text-slate-300">
+                      Colores del dibujo
+                    </legend>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {pattern.colors.map((color, index) => (
+                        <input
+                          key={index}
+                          type="color"
+                          value={color}
+                          onChange={(e) =>
+                            onUpdateTexture({
+                              pattern: {
+                                ...pattern,
+                                colors: pattern.colors.map((prev, i) =>
+                                  i === index
+                                    ? e.target.value.toUpperCase()
+                                    : prev
+                                ),
+                              },
+                            })
+                          }
+                          className="h-11 w-11 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer"
+                          aria-label={`Color ${index + 1} del dibujo`}
+                        />
+                      ))}
                     </div>
-                  </div>
+                  </fieldset>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <span className="text-xs font-medium text-slate-300">
+                          Tono superior
+                        </span>
+                        <div className="mt-1.5 flex min-h-[44px] items-center gap-2.5">
+                          <input
+                            type="color"
+                            value={config.texture.topColor}
+                            onChange={(e) =>
+                              onUpdateTexture({
+                                topColor: e.target.value.toUpperCase(),
+                              })
+                            }
+                            className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer shrink-0"
+                            aria-label="Color superior de textura"
+                          />
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={config.texture.topAlpha}
+                            onChange={(e) =>
+                              onUpdateTexture({ topAlpha: Number(e.target.value) })
+                            }
+                            className="studio-slider flex-1 min-w-0"
+                            aria-label="Opacidad superior de textura"
+                          />
+                          <span className="font-mono text-xs tabular-nums text-slate-300 w-9 text-right shrink-0">
+                            {config.texture.topAlpha}%
+                          </span>
+                        </div>
+                      </div>
 
-                  <div>
-                    <span className="text-xs font-medium text-slate-300">
-                      Tono inferior
-                    </span>
-                    <div className="mt-1.5 flex min-h-[44px] items-center gap-2.5">
-                      <input
-                        type="color"
-                        value={config.texture.bottomColor}
-                        onChange={(e) =>
-                          onUpdateTexture({
-                            bottomColor: e.target.value.toUpperCase(),
-                          })
-                        }
-                        className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer shrink-0"
-                        aria-label="Color inferior de textura"
-                      />
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={config.texture.bottomAlpha}
-                        onChange={(e) =>
-                          onUpdateTexture({
-                            bottomAlpha: Number(e.target.value),
-                          })
-                        }
-                        className="studio-slider flex-1 min-w-0"
-                        aria-label="Opacidad inferior de textura"
-                      />
-                      <span className="font-mono text-xs tabular-nums text-slate-300 w-9 text-right shrink-0">
-                        {config.texture.bottomAlpha}%
-                      </span>
+                      <div>
+                        <span className="text-xs font-medium text-slate-300">
+                          Tono inferior
+                        </span>
+                        <div className="mt-1.5 flex min-h-[44px] items-center gap-2.5">
+                          <input
+                            type="color"
+                            value={config.texture.bottomColor}
+                            onChange={(e) =>
+                              onUpdateTexture({
+                                bottomColor: e.target.value.toUpperCase(),
+                              })
+                            }
+                            className="h-10 w-10 lg:h-8 lg:w-8 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer shrink-0"
+                            aria-label="Color inferior de textura"
+                          />
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={config.texture.bottomAlpha}
+                            onChange={(e) =>
+                              onUpdateTexture({
+                                bottomAlpha: Number(e.target.value),
+                              })
+                            }
+                            className="studio-slider flex-1 min-w-0"
+                            aria-label="Opacidad inferior de textura"
+                          />
+                          <span className="font-mono text-xs tabular-nums text-slate-300 w-9 text-right shrink-0">
+                            {config.texture.bottomAlpha}%
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                  <div>
-                    <div className="flex justify-between text-xs text-slate-300 mb-2">
-                      <span>Micro-ruido</span>
-                      <span className="font-mono tabular-nums text-slate-400">
-                        {config.texture.noiseIntensity}%
-                      </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                      <div>
+                        <div className="flex justify-between text-xs text-slate-300 mb-2">
+                          <span>Micro-ruido</span>
+                          <span className="font-mono tabular-nums text-slate-400">
+                            {config.texture.noiseIntensity}%
+                          </span>
+                        </div>
+                        <div className="flex min-h-[36px] items-center">
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={config.texture.noiseIntensity}
+                            onChange={(e) =>
+                              onUpdateTexture({
+                                noiseIntensity: Number(e.target.value),
+                              })
+                            }
+                            className="studio-slider w-full"
+                            aria-label="Intensidad de micro-ruido"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-xs text-slate-300 mb-2">
+                          <span>Brillo cristal</span>
+                          <span className="font-mono tabular-nums text-slate-400">
+                            {config.texture.sheenIntensity}%
+                          </span>
+                        </div>
+                        <div className="flex min-h-[36px] items-center">
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={config.texture.sheenIntensity}
+                            onChange={(e) =>
+                              onUpdateTexture({
+                                sheenIntensity: Number(e.target.value),
+                              })
+                            }
+                            className="studio-slider w-full"
+                            aria-label="Intensidad de brillo cristal"
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex min-h-[36px] items-center">
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={config.texture.noiseIntensity}
-                        onChange={(e) =>
-                          onUpdateTexture({
-                            noiseIntensity: Number(e.target.value),
-                          })
-                        }
-                        className="studio-slider w-full"
-                        aria-label="Intensidad de micro-ruido"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs text-slate-300 mb-2">
-                      <span>Brillo cristal</span>
-                      <span className="font-mono tabular-nums text-slate-400">
-                        {config.texture.sheenIntensity}%
-                      </span>
-                    </div>
-                    <div className="flex min-h-[36px] items-center">
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={config.texture.sheenIntensity}
-                        onChange={(e) =>
-                          onUpdateTexture({
-                            sheenIntensity: Number(e.target.value),
-                          })
-                        }
-                        className="studio-slider w-full"
-                        aria-label="Intensidad de brillo cristal"
-                      />
-                    </div>
-                  </div>
-                </div>
+                  </>
+                )}
               </div>
             )}
           </section>
