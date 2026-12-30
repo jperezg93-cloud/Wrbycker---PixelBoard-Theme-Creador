@@ -1,6 +1,6 @@
 import { ThemeConfig } from '../types/theme';
 import { getReadableOnColor, tokenToCssRgba, tokenToHexLabel } from './color';
-import { hasActivePattern, renderBgTextureCanvas } from './texture';
+import { getPatternHeader, hasActivePattern, renderBgTextureCanvas } from './texture';
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -195,8 +195,14 @@ export async function generateShowcaseCardBlob(
   const kbY = phoneY + 148;
   const kbH = phoneH - 148;
 
+  const patternHeader = getPatternHeader(config);
+
   if (config.texture.enabled) {
-    const texCanvas = renderBgTextureCanvas(config.texture);
+    const texCanvas = renderBgTextureCanvas(
+      config.texture,
+      undefined,
+      patternHeader
+    );
     // Un dibujo se ajusta al ancho y se alinea abajo, sin deformarse.
     const cropH = hasActivePattern(config.texture)
       ? Math.min(texCanvas.height, (texCanvas.width * kbH) / phoneW)
@@ -220,8 +226,9 @@ export async function generateShowcaseCardBlob(
   // Suggestion bar (seamless with base background unless explicitly two-tone)
   const barH = 48;
   const hasTwoToneHeader =
-    c.color_bar_bg.hex.toUpperCase() !== c.color_base_bg.hex.toUpperCase() ||
-    c.color_bar_bg.alpha !== c.color_base_bg.alpha;
+    !patternHeader &&
+    (c.color_bar_bg.hex.toUpperCase() !== c.color_base_bg.hex.toUpperCase() ||
+    c.color_bar_bg.alpha !== c.color_base_bg.alpha);
   if (hasTwoToneHeader) {
     ctx.fillStyle = tokenToCssRgba(c.color_bar_bg);
     ctx.fillRect(phoneX, kbY, phoneW, barH);
@@ -229,13 +236,15 @@ export async function generateShowcaseCardBlob(
     ctx.fillRect(phoneX, kbY + barH - 1, phoneW, 1);
   }
 
-  ctx.fillStyle = tokenToCssRgba(c.color_text_sec);
+  const headerText = patternHeader?.text ?? tokenToCssRgba(c.color_text);
+  const headerSec = patternHeader?.text ?? tokenToCssRgba(c.color_text_sec);
+  ctx.fillStyle = headerSec;
   ctx.font = '500 16px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('PixelBoard', phoneX + phoneW * 0.25, kbY + 30);
-  ctx.fillStyle = tokenToCssRgba(c.color_text);
+  ctx.fillStyle = headerText;
   ctx.fillText('Rboard', phoneX + phoneW * 0.5, kbY + 30);
-  ctx.fillStyle = tokenToCssRgba(c.color_text_sec);
+  ctx.fillStyle = headerSec;
   ctx.fillText('v3', phoneX + phoneW * 0.75, kbY + 30);
 
   // Keys rendering

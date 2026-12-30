@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Download, Package, Palette, X } from 'lucide-react';
 import { PRESET_CATEGORIES, THEME_PRESETS } from '../data/presets';
 import { PresetCategory, ThemePreset } from '../types/theme';
-import { generateBgTextureDataUrl } from '../utils/texture';
+import { generateBgTextureDataUrl, getPatternHeader } from '../utils/texture';
 import { CompactKeyboardPreview } from './KeyboardSimulator';
 import { CATEGORY_LABELS, MiniKeyboardThumb, getPresetBadge } from './PresetRail';
 
@@ -204,7 +204,12 @@ const PreviewSheet: React.FC<{
 }> = ({ preset, draftName, isExporting, onClose, onCustomize, onExport }) => {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const textureUrl = useMemo(
-    () => generateBgTextureDataUrl(preset.config.texture),
+    () =>
+      generateBgTextureDataUrl(
+        preset.config.texture,
+        undefined,
+        getPatternHeader(preset.config)
+      ),
     [preset]
   );
 
