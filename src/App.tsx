@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Code2,
@@ -25,7 +25,9 @@ import { LiveCodeEditor } from './components/LiveCodeEditor';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PresetRail } from './components/PresetRail';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { ThemeGallery } from './components/ThemeGallery';
 import { DEFAULT_THEME_CONFIG, THEME_PRESETS } from './data/presets';
+import { useStudioStage } from './hooks/useStudioStage';
 import {
   ColorToken,
   ManualOverrides,
@@ -118,15 +120,30 @@ function loadInitialConfig(): { config: ThemeConfig; fromSharedLink: boolean } {
   }
 }
 
+/** Preset idéntico a la configuración (sin contar el autor), o null si ya fue editada. */
+function findMatchingPresetId(config: ThemeConfig): string | null {
+  const key = (c: ThemeConfig) => JSON.stringify({ ...c, author: undefined });
+  const target = key(config);
+  return THEME_PRESETS.find((p) => key(p.config) === target)?.id ?? null;
+}
+
 export default function App() {
   const [initialBoot] = useState(loadInitialConfig);
   const [config, setConfig] = useState<ThemeConfig>(initialBoot.config);
   const [activePresetId, setActivePresetId] = useState<string | null>(
-    initialBoot.fromSharedLink ? null : THEME_PRESETS[0].id
+    () =>
+      initialBoot.fromSharedLink
+        ? null
+        : findMatchingPresetId(initialBoot.config)
   );
+  const { stage, open, backToGallery } = useStudioStage({
+    view: initialBoot.fromSharedLink ? 'editor' : 'gallery',
+  });
+  const inEditor = stage.view === 'editor';
+  const galleryScrollY = useRef(0);
   const [overrides, setOverrides] = useState<ManualOverrides>({});
   const [rightTab, setRightTab] = useState<RightTab>('preview');
-  const [mobileTab, setMobileTab] = useState<MobileTab>('design');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('color');
   const [collection, setCollection] = useState<SavedTheme[]>(
     loadInitialCollection
   );
@@ -172,6 +189,19 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [config]);
+
+  // La galería conserva su posición; el editor siempre abre desde arriba.
+  useLayoutEffect(() => {
+    window.history.scrollRestoration = 'manual';
+    window.scrollTo(0, inEditor ? 0 : galleryScrollY.current);
+  }, [inEditor]);
+
+  const openEditor = (tab: MobileTab, panel: RightTab = 'preview') => {
+    galleryScrollY.current = window.scrollY;
+    setMobileTab(tab);
+    setRightTab(panel);
+    open({ view: 'editor' });
+  };
 
   const texturePreviewUrl = useMemo(
     () => generateBgTextureDataUrl(config.texture),
@@ -312,7 +342,7 @@ export default function App() {
     try {
       const url = buildShareableThemeUrl(config);
       await navigator.clipboard.writeText(url);
-      window.history.replaceState(null, '', url);
+      window.history.replaceState(window.history.state, '', url);
       showToast('Enlace editable del tema copiado al portapapeles');
     } catch {
       showToast('No se pudo copiar el enlace automáticamente', 'err');
@@ -393,7 +423,9 @@ export default function App() {
     }
   };
 
-  const handleDownloadSingleSaved = async (item: SavedTheme) => {
+  const handleDownloadSingleSaved = async (
+    item: Pick<SavedTheme, 'config' | 'manualOverrides'>
+  ) => {
     setIsExporting(true);
     try {
       const blob = await buildThemeZipBlob(item.config, item.manualOverrides);
@@ -499,59 +531,37 @@ export default function App() {
   );
 
   const renderCreatorFooter = () => (
-    <footer className="mt-auto border-t border-[#1E2538] px-4 lg:px-8 py-5 flex flex-col gap-3 text-xs text-slate-500">
-      <p className="max-w-2xl leading-relaxed text-slate-400">
-        <span translate="no" className="notranslate">
-          PixelBoard Studio
-        </span>{' '}
-        nace de un proyecto que dejó de actualizarse, pero cuya utilidad sigue
-        vigente. Como usuario de este teclado, decidí recuperar aquella idea,
-        desarrollarla y devolverla gratuitamente a la comunidad.
-      </p>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <img
-            src="./brand/wrbycker-logo.jpg"
-            alt="Logo wrbycker"
-            referrerPolicy="no-referrer"
-            className="h-7 w-7 rounded-lg object-cover border border-[#1E2538] shrink-0"
-          />
-          <div className="min-w-0">
-            <p className="text-slate-300 font-medium truncate">
-              Creado por Jael ·{' '}
-              <span translate="no" className="notranslate">
-                WrBycker
-              </span>
-              .
-            </p>
-            <p className="text-[11px] italic text-slate-500 truncate">
-              «No porque se haga igual, va a ser igual.»
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setCreatorOpen(true)}
-          className="flex min-h-[44px] lg:min-h-0 items-center text-xs font-medium text-slate-300 hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          Acerca de y guía Android
-        </button>
-      </div>
+    <footer className="mt-auto px-4 lg:px-8 py-6 text-center text-xs text-[#FDFDFD]/70">
+      Created by Jael
     </footer>
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0B0E19] text-slate-100 overflow-x-clip">
+    <div
+      className={`min-h-screen flex flex-col text-slate-100 overflow-x-clip ${
+        inEditor ? 'bg-[#0B0E19]' : 'bg-black'
+      }`}
+    >
       {/* ======================================================
           HEADER: ZERO CLIPPING ON 360px-412px MOBILE + FULL DESKTOP
          ====================================================== */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#1E2538] bg-[#0B0E19]/95 backdrop-blur-md px-3 sm:px-4 lg:px-6">
+      <header
+        inert={stage.view === 'preview'}
+        className={`sticky top-0 z-30 flex h-14 items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 ${
+          inEditor
+            ? 'border-b border-[#1E2538] bg-[#0B0E19]/95 backdrop-blur-md'
+            : 'bg-black'
+        }`}
+      >
         {/* Left: Brand Wordmark */}
         <a
           href="#studio"
           onClick={(e) => {
             e.preventDefault();
+            if (!inEditor) {
+              window.scrollTo(0, 0);
+              return;
+            }
             setRightTab('preview');
             setMobileTab('view');
           }}
@@ -565,8 +575,20 @@ export default function App() {
         <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 shrink-0">
           <PWAInstallButton />
 
+          {inEditor && (
+            <button
+              type="button"
+              onClick={backToGallery}
+              className="hidden lg:flex h-9 items-center gap-1.5 rounded-xl border border-[#1E2538] bg-[#121626] px-3 text-xs font-medium text-slate-200 hover:bg-white/8 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 text-[#75EBCB]" />
+              Galería
+            </button>
+          )}
+
           <button
             type="button"
+            hidden={!inEditor}
             onClick={handleSaveToCollection}
             title="Guardar en colección"
             aria-label="Guardar en colección"
@@ -585,13 +607,14 @@ export default function App() {
             type="button"
             onClick={() => setCreatorOpen(true)}
             translate="no"
-            className="notranslate hidden lg:flex h-9 items-center text-xs font-medium text-slate-400 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer px-1.5"
+            className={`notranslate ${inEditor ? 'hidden lg:flex' : 'flex'} h-11 lg:h-9 items-center text-xs font-medium text-slate-400 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer px-1.5`}
           >
             wrbycker
           </button>
 
           <button
             type="button"
+            hidden={!inEditor}
             disabled={isExporting}
             onClick={handleDownloadThemeZip}
             className="flex h-11 lg:h-9 items-center justify-center gap-1.5 rounded-xl bg-[#7239FC] hover:bg-[#824EFF] px-3 sm:px-4 text-xs sm:text-[13px] font-semibold text-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -607,6 +630,31 @@ export default function App() {
         </div>
       </header>
 
+      <ThemeGallery
+        hidden={inEditor}
+        previewPresetId={stage.view === 'preview' ? stage.presetId : null}
+        activePresetId={activePresetId}
+        draftName={activePresetId === null ? config.name : null}
+        collectionCount={collection.length}
+        isExporting={isExporting}
+        onPreview={(preset) => open({ view: 'preview', presetId: preset.id })}
+        onClosePreview={backToGallery}
+        onCustomize={(preset) => {
+          handleSelectPreset(preset);
+          openEditor('color');
+        }}
+        onExport={(preset) =>
+          handleDownloadSingleSaved({
+            config: { ...structuredClone(preset.config), author: config.author },
+          })
+        }
+        onContinueDraft={() => openEditor('color')}
+        onOpenCollection={() => openEditor('view', 'collection')}
+      />
+      {!inEditor && renderCreatorFooter()}
+
+      {inEditor && (
+        <>
       {/* ======================================================
           DESKTOP STUDIO LAYOUT (lg: >= 1024px, UNCHANGED COLUMNS)
          ====================================================== */}
@@ -724,24 +772,6 @@ export default function App() {
           MOBILE STUDIO LAYOUT (< lg: FOCUSED TABBED SCREENS)
          ====================================================== */}
       <main className="lg:hidden flex-1 flex flex-col gap-4 px-4 pt-4 pb-24 min-w-0 max-w-full">
-        {mobileTab === 'presets' && (
-          <>
-            <PresetRail
-              variant="mobile"
-              activePresetId={activePresetId}
-              onSelectPreset={handleSelectPreset}
-            />
-            <CompactKeyboardPreview
-              config={config}
-              texturePreviewUrl={texturePreviewUrl}
-              onOpenFullView={() => {
-                setRightTab('preview');
-                setMobileTab('view');
-              }}
-            />
-          </>
-        )}
-
         {mobileTab === 'design' && (
           <>
             <DesignControlsPanel
@@ -767,17 +797,26 @@ export default function App() {
         )}
 
         {mobileTab === 'color' && (
-          <DesignControlsPanel
-            config={config}
-            texturePreviewUrl={texturePreviewUrl}
-            sectionFilter="color"
-            onUpdateConfig={handleUpdateConfig}
-            onUpdateColor={handleUpdateColor}
-            onUpdateTexture={handleUpdateTexture}
-            onGenerateFromSeed={handleGenerateFromSeed}
-            onResetCurrent={handleResetCurrent}
-            onImportZip={handleImportZip}
-          />
+          <>
+            {/* Fija bajo la cabecera: cada color se ve en el teclado al cambiarlo */}
+            <div className="sticky top-14 z-20 -mx-4 -mt-4 bg-[#0B0E19] px-4 pt-3 pb-2">
+              <CompactKeyboardPreview
+                config={config}
+                texturePreviewUrl={texturePreviewUrl}
+              />
+            </div>
+            <DesignControlsPanel
+              config={config}
+              texturePreviewUrl={texturePreviewUrl}
+              sectionFilter="color"
+              onUpdateConfig={handleUpdateConfig}
+              onUpdateColor={handleUpdateColor}
+              onUpdateTexture={handleUpdateTexture}
+              onGenerateFromSeed={handleGenerateFromSeed}
+              onResetCurrent={handleResetCurrent}
+              onImportZip={handleImportZip}
+            />
+          </>
         )}
 
         {mobileTab === 'background' && (
@@ -914,7 +953,11 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setMobileTab(item.id)}
+                onClick={() =>
+                  item.id === 'presets'
+                    ? backToGallery()
+                    : setMobileTab(item.id)
+                }
                 className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl mx-0.5 transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-[#121626] text-white'
@@ -934,6 +977,8 @@ export default function App() {
           })}
         </div>
       </nav>
+        </>
+      )}
 
       {/* Creator / Brand / Guide Modal */}
       <CreatorModal open={creatorOpen} onClose={() => setCreatorOpen(false)} />
