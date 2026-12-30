@@ -13,7 +13,7 @@ Funciona en el navegador y es un producto público de wrbycker dentro de Univers
 3. Si quieres llevarte varios, reúnelos en `Mi_Coleccion.pack`.
 4. En Android, abre los ajustes de PixelBoard → **Tema → Temas personalizados** (`Theme > Custom themes`), importa el archivo y aplícalo.
 
-Necesitas tener instalado el mod PixelBoard. Los temas usan el formato Rboard v3 MD2.
+Los temas son para el mod PixelBoard, así que necesitas tenerlo instalado. Rboard v3 MD2 es solo el nombre del formato de archivo que usa.
 
 ## Qué incluye
 
@@ -31,6 +31,10 @@ La compatibilidad puede variar según la versión del mod. Conserva una copia de
 
 - [PixelBoard Studio](https://jperezg93-cloud.github.io/Wrbycker---PixelBoard-Theme-Creador/)
 - [Puerta principal](https://jperezg93-cloud.github.io/Wrbycker/)
+
+## English
+
+PixelBoard Studio is a free theme creator for [PixelBoard](https://github.com/Akshayykadam/PixelBoard), Akshay Kadam's Gboard mod. No root, no patching: export the `.zip` and import it from **Theme > Custom themes**.
 
 ## Créditos
 
