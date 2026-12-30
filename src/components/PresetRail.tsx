@@ -5,6 +5,7 @@ import { PRESET_CATEGORIES, THEME_PRESETS } from '../data/presets';
 import { getReadableOnColor, tokenToCssRgba } from '../utils/color';
 import {
   generateBgTextureDataUrl,
+  getPatternHeader,
   getTextureCssPlacement,
   hasActivePattern,
 } from '../utils/texture';
@@ -51,7 +52,11 @@ function useThumbPattern(preset: ThemePreset) {
         observer.disconnect();
         const next =
           thumbPatternUrls.get(preset.id) ??
-          generateBgTextureDataUrl(preset.config.texture, 480);
+          generateBgTextureDataUrl(
+            preset.config.texture,
+            480,
+            getPatternHeader(preset.config)
+          );
         thumbPatternUrls.set(preset.id, next);
         setUrl(next);
       },

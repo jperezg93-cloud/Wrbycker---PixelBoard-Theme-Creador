@@ -413,6 +413,15 @@ const talavera: Draw = (ctx, W, H, c) => {
 /** Flores de pétalo rizado (c: cuatro tonos de fuera hacia dentro, sombra). */
 const cempasuchil: Draw = (ctx, _W, _H, c) => {
   const flowers: Array<[number, number, number]> = [
+    // Detrás: cierran los huecos bajo las sugerencias.
+    [210, 300, 190],
+    [500, 260, 185],
+    [770, 330, 190],
+    [1040, 370, 175],
+    [40, 380, 170],
+    [500, 480, 165],
+    [860, 520, 160],
+    // Delante.
     [110, 90, 185],
     [520, 40, 150],
     [905, 150, 200],
@@ -544,7 +553,7 @@ const zen: Draw = (ctx, W, H, c) => {
     ctx.ellipse(x, y, radius, radius * 0.9, 0, 0, TAU);
   };
   const stones: Array<[number, number, number]> = [
-    [250, 330, 64],
+    [250, 180, 64],
     [830, 640, 92],
     [640, 110, 40],
     [160, 930, 50],

@@ -8,7 +8,7 @@ interface ExclusiveSpec {
   light: boolean;
   /** Fondo, y también barra de navegación. Siempre opaco. */
   base: string;
-  /** Barra superior sólida; sin ella, el dibujo sube hasta las sugerencias. */
+  /** Tono al que se acerca el dibujo detrás de las sugerencias; por defecto, el fondo. */
   bar?: string;
   key: ColorToken;
   pressed: string;
@@ -188,7 +188,7 @@ export const EXCLUSIVE_PRESETS: ThemePreset[] = [
     subtitle: 'Azulejo pintado en cobalto y amarillo',
     light: false,
     base: '#173A94',
-    bar: '#143484',
+    bar: '#F6EEDA',
     key: makeToken('#1B419F', 100),
     pressed: '#3560C8',
     action: makeToken('#12307F', 100),
@@ -208,7 +208,7 @@ export const EXCLUSIVE_PRESETS: ThemePreset[] = [
     subtitle: 'Flores de ofrenda sobre vino tinto',
     light: false,
     base: '#3A0D1B',
-    bar: '#330B17',
+    bar: '#FFAD33',
     key: makeToken('#5C1629', 96),
     pressed: '#85283F',
     action: makeToken('#451020', 98),
@@ -268,7 +268,7 @@ export const EXCLUSIVE_PRESETS: ThemePreset[] = [
     subtitle: 'Jardín zen rastrillado bajo teclas ciruela',
     light: false,
     base: '#4A1F3D',
-    bar: '#421A36',
+    bar: '#CFDDB2',
     key: makeToken('#5B2A4D', 100),
     pressed: '#824571',
     action: makeToken('#431A37', 100),
@@ -347,7 +347,7 @@ export const EXCLUSIVE_PRESETS: ThemePreset[] = [
     subtitle: 'Curvas de nivel en grafito · Enter violeta',
     light: true,
     base: '#BFE58A',
-    bar: '#C6EA94',
+    bar: '#1C1E23',
     key: makeToken('#C9EC98', 100),
     pressed: '#97C25D',
     action: makeToken('#A9D172', 100),

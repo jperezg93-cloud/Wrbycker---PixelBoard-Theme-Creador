@@ -24,7 +24,7 @@ import {
   hexToRgb,
   tokenToCssRgba,
 } from '../utils/color';
-import { getTextureCssPlacement } from '../utils/texture';
+import { getPatternHeader, getTextureCssPlacement } from '../utils/texture';
 
 type BackdropMode = 'photo' | 'nothing' | 'chat-light' | 'chat-dark';
 type KeyboardView = 'qwerty' | 'symbols' | 'emoji' | 'clipboard';
@@ -353,9 +353,12 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
     return Number.isNaN(num) ? '1px' : `${num}px`;
   }, [effectiveBorders, config.borderWidth]);
 
+  // Con un dibujo no hay barra pintada: sube hasta las sugerencias.
+  const patternHeader = getPatternHeader(config);
   const hasTwoToneHeader =
-    c.color_bar_bg.hex.toUpperCase() !== c.color_base_bg.hex.toUpperCase() ||
-    c.color_bar_bg.alpha !== c.color_base_bg.alpha;
+    !patternHeader &&
+    (c.color_bar_bg.hex.toUpperCase() !== c.color_base_bg.hex.toUpperCase() ||
+    c.color_bar_bg.alpha !== c.color_base_bg.alpha);
   const effectiveBarToken = hasTwoToneHeader ? c.color_bar_bg : c.color_base_bg;
   const barBackdrop = config.is_light_theme ? '#E8ECF2' : '#12141A';
   const barCompRgb = compositeTokenOverBg(effectiveBarToken, barBackdrop);
@@ -365,8 +368,9 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
       .map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0'))
       .join('')
       .toUpperCase();
-  const headerIconColor =
-    getContrastRatio(hexToRgb(c.color_text.hex), barCompRgb) >= 4.5
+  const headerIconColor = patternHeader
+    ? patternHeader.text
+    : getContrastRatio(hexToRgb(c.color_text.hex), barCompRgb) >= 4.5
       ? tokenToCssRgba(c.color_text)
       : getReadableOnColor(barCompHex);
 
@@ -374,6 +378,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
     baseBg: tokenToCssRgba(c.color_base_bg),
     barBg: tokenToCssRgba(effectiveBarToken),
     headerIcon: headerIconColor,
+    headerSec: patternHeader ? headerIconColor : tokenToCssRgba(c.color_text_sec),
     keyBg: tokenToCssRgba(c.color_key_bg),
     keyPressed: tokenToCssRgba(c.color_key_pressed),
     keyAction: tokenToCssRgba(c.color_key_action),
@@ -729,7 +734,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     type="button"
                     onClick={() => setView('qwerty')}
                     className="p-1.5 rounded-md cursor-pointer transition-opacity hover:opacity-80"
-                    style={{ color: colors.textSec }}
+                    style={{ color: colors.headerSec }}
                     title="Teclado principal"
                   >
                     <Palette className="h-4 w-4" />
@@ -743,7 +748,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     onClick={() => setTypedText((p) => p + 'PixelBoard ')}
                     translate="no"
                     className="notranslate cursor-pointer truncate"
-                    style={{ color: colors.textSec }}
+                    style={{ color: colors.headerSec }}
                   >
                     PixelBoard
                   </button>
@@ -769,7 +774,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                     onClick={() => setTypedText((p) => p + 'v3 ')}
                     translate="no"
                     className="notranslate cursor-pointer truncate"
-                    style={{ color: colors.textSec }}
+                    style={{ color: colors.headerSec }}
                   >
                     v3
                   </button>

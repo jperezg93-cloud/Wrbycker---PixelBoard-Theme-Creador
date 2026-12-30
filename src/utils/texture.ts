@@ -1,5 +1,5 @@
-import { ThemeTextureConfig } from '../types/theme';
-import { clamp, hexToRgb } from './color';
+import { ThemeConfig, ThemeTextureConfig } from '../types/theme';
+import { clamp, getContrastRatio, getReadableOnColor, hexToRgb } from './color';
 import { PATTERN_SIZE, drawPattern, isKnownPattern } from './patterns';
 
 const FROSTED_WIDTH = 540;
@@ -11,6 +11,104 @@ export function hasActivePattern(config: ThemeTextureConfig): boolean {
   return config.enabled && isKnownPattern(config.pattern);
 }
 
+/** Fondo de las sugerencias y color de texto que se lee encima. */
+export interface PatternHeader {
+  ground: string;
+  text: string;
+}
+
+/**
+ * Con un dibujo no hay barra pintada: el color de la barra superior es el tono
+ * al que se acerca el dibujo detrás de las sugerencias. El texto sale de las
+ * letras del tema, o del color de sus teclas cuando el fondo es el contrario.
+ */
+export function getPatternHeader(config: ThemeConfig): PatternHeader | undefined {
+  if (!hasActivePattern(config.texture)) return undefined;
+  const c = config.colors;
+  const ground = c.color_bar_bg.hex;
+  const over = (hex: string) => getContrastRatio(hexToRgb(hex), hexToRgb(ground));
+  if (over(c.color_text.hex) >= 4.5) return { ground, text: c.color_text.hex };
+  if (over(c.color_key_bg.hex) >= 6) return { ground, text: c.color_key_bg.hex };
+  return { ground, text: getReadableOnColor(ground) };
+}
+
+// Alto de la zona de sugerencias en el dibujo, medido en un Moto G85 (Gboard a
+// 1080 px): termina en 415 con fila de números y en 535 sin ella.
+const HEADER_STOPS: Array<[number, number]> = [
+  [0, 4.6],
+  [425, 4.6],
+  [540, 3],
+  [660, 1],
+];
+
+function headerContrastAt(y: number): number {
+  for (let i = 1; i < HEADER_STOPS.length; i++) {
+    const [y0, c0] = HEADER_STOPS[i - 1];
+    const [y1, c1] = HEADER_STOPS[i];
+    if (y <= y1) return c0 + ((c1 - c0) * (y - y0)) / (y1 - y0);
+  }
+  return 1;
+}
+
+/**
+ * Acerca al tono de fondo solo los píxeles que taparían las sugerencias, lo
+ * justo para que el texto se lea, y se desvanece hacia abajo sin dejar borde.
+ */
+function softenHeader(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  header: PatternHeader,
+  inks: string[]
+): void {
+  const text = hexToRgb(header.text);
+  const ground = hexToRgb(header.ground);
+  const need = headerContrastAt(0);
+  if (inks.every((ink) => getContrastRatio(text, hexToRgb(ink)) >= need)) return;
+
+  const scale = size / PATTERN_SIZE;
+  const rows = Math.ceil(HEADER_STOPS[HEADER_STOPS.length - 1][0] * scale);
+  const img = ctx.getImageData(0, 0, size, rows);
+  const px = img.data;
+  const cache = new Map<number, number>();
+  for (let y = 0; y < rows; y++) {
+    const step = Math.round(headerContrastAt(y / scale) * 20);
+    const target = step / 20;
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const r = px[i];
+      const g = px[i + 1];
+      const b = px[i + 2];
+      const key = step * 0x1000000 + ((r << 16) | (g << 8) | b);
+      let mix = cache.get(key) ?? -1;
+      if (mix < 0) {
+        const at = (t: number) =>
+          getContrastRatio(text, {
+            r: r + (ground.r - r) * t,
+            g: g + (ground.g - g) * t,
+            b: b + (ground.b - b) * t,
+          });
+        mix = 0;
+        if (at(0) < target) {
+          let low = 0;
+          mix = 1;
+          for (let k = 0; k < 7; k++) {
+            const mid = (low + mix) / 2;
+            if (at(mid) >= target) mix = mid;
+            else low = mid;
+          }
+        }
+        cache.set(key, mix);
+      }
+      if (mix > 0) {
+        px[i] = Math.round(r + (ground.r - r) * mix);
+        px[i + 1] = Math.round(g + (ground.g - g) * mix);
+        px[i + 2] = Math.round(b + (ground.b - b) * mix);
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 /**
  * Renders a deterministic vertical gradient + frosted micro-noise + soft vertical sheen
  * onto an HTML5 Canvas so Android gets a frosted look without CSS backdrop-filter.
@@ -19,7 +117,8 @@ export function hasActivePattern(config: ThemeTextureConfig): boolean {
  */
 export function renderBgTextureCanvas(
   config: ThemeTextureConfig,
-  patternSize = PATTERN_SIZE
+  patternSize = PATTERN_SIZE,
+  header?: PatternHeader
 ): HTMLCanvasElement {
   const pattern = isKnownPattern(config.pattern) ? config.pattern : null;
   const TEXTURE_WIDTH = pattern ? patternSize : FROSTED_WIDTH;
@@ -42,7 +141,12 @@ export function renderBgTextureCanvas(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
 
-  if (pattern) drawPattern(ctx, pattern);
+  if (pattern) {
+    drawPattern(ctx, pattern);
+    if (header) {
+      softenHeader(ctx, TEXTURE_WIDTH, header, [config.topColor, ...pattern.colors]);
+    }
+  }
 
   // Subtle top glass sheen highlight
   if (config.sheenIntensity > 0) {
@@ -93,15 +197,19 @@ export function renderBgTextureCanvas(
 
 export function generateBgTextureDataUrl(
   config: ThemeTextureConfig,
-  patternSize = PATTERN_PREVIEW_SIZE
+  patternSize = PATTERN_PREVIEW_SIZE,
+  header?: PatternHeader
 ): string {
-  const canvas = renderBgTextureCanvas(config, patternSize);
+  const canvas = renderBgTextureCanvas(config, patternSize, header);
   return canvas.toDataURL('image/png');
 }
 
-export function generateBgTextureBlob(config: ThemeTextureConfig): Promise<Blob> {
+export function generateBgTextureBlob(
+  config: ThemeTextureConfig,
+  header?: PatternHeader
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    const canvas = renderBgTextureCanvas(config);
+    const canvas = renderBgTextureCanvas(config, PATTERN_SIZE, header);
     canvas.toBlob(
       (blob) => {
         if (blob) resolve(blob);

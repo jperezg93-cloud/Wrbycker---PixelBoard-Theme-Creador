@@ -60,7 +60,7 @@ import {
   readSharedThemeFromUrl,
 } from './utils/shareLink';
 import { generateShowcaseCardBlob } from './utils/showcaseCard';
-import { generateBgTextureDataUrl } from './utils/texture';
+import { generateBgTextureDataUrl, getPatternHeader } from './utils/texture';
 
 type RightTab = 'preview' | 'code' | 'collection' | 'audit';
 type MobileTab = 'presets' | 'design' | 'color' | 'background' | 'view';
@@ -203,9 +203,12 @@ export default function App() {
     open({ view: 'editor' });
   };
 
+  const patternHeader = getPatternHeader(config);
   const texturePreviewUrl = useMemo(
-    () => generateBgTextureDataUrl(config.texture),
-    [config.texture]
+    () => generateBgTextureDataUrl(config.texture, undefined, patternHeader),
+    // Solo cambia si cambian el tono o el texto de las sugerencias.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [config.texture, patternHeader?.ground, patternHeader?.text]
   );
 
   const generatedMetadata = useMemo(

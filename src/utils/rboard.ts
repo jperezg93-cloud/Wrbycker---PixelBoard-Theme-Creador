@@ -19,7 +19,7 @@ import {
   tokenToGboardHex,
 } from './color';
 import { isKnownPattern } from './patterns';
-import { generateBgTextureBlob, hasActivePattern } from './texture';
+import { generateBgTextureBlob, getPatternHeader, hasActivePattern } from './texture';
 
 export const MANDATORY_MD2_SELECTORS = [
   '.keyboard-body-area',
@@ -302,14 +302,29 @@ function resolvePalette(config: ThemeConfig) {
   const barComp = rgbToHex6(compositeTokenOverBg(effectiveBarToken, solidBackdrop));
   const panelComp = rgbToHex6(compositeTokenOverBg(c.color_panel_bg, solidBackdrop));
   const textOverBar = getContrastRatio(hexToRgb(c.color_text.hex), hexToRgb(barComp));
-  const headerIcon = textOverBar >= 4.5 ? text : getReadableOnColor(barComp);
-  const secOverBar = getContrastRatio(hexToRgb(c.color_text_sec.hex), hexToRgb(barComp));
+  const patternHeader = getPatternHeader(config);
+  const headerIcon = patternHeader
+    ? tokenToGboardHex(makeToken(patternHeader.text, 100))
+    : textOverBar >= 4.5
+      ? text
+      : getReadableOnColor(barComp);
+  // Con un dibujo, este color se usa sobre teclas y paneles, no sobre la barra.
+  const secOverBar = getContrastRatio(
+    hexToRgb(c.color_text_sec.hex),
+    hexToRgb(patternHeader ? solidBackdrop : barComp)
+  );
   const secOverPanel = getContrastRatio(
     hexToRgb(c.color_text_sec.hex),
     hexToRgb(panelComp)
   );
   const headerInactive =
-    secOverBar >= 5.5 && secOverPanel >= 5.5 ? textSec : headerIcon;
+    secOverBar >= 5.5 && secOverPanel >= 5.5
+      ? textSec
+      : patternHeader
+        ? text
+        : headerIcon;
+  const candidateText = patternHeader ? headerIcon : text;
+  const candidateSeparator = patternHeader ? headerIcon : headerInactive;
 
   const accentOverPanel = getContrastRatio(
     hexToRgb(c.color_accent.hex),
@@ -337,6 +352,8 @@ function resolvePalette(config: ThemeConfig) {
     stickerIcon,
     corpusActiveBg,
     headerInactive,
+    candidateText,
+    candidateSeparator,
     gifCategoryText,
   };
 }
@@ -411,15 +428,20 @@ function patternBackgroundCss(config: ThemeConfig): string[] {
     '.keyboard-body-area,',
     '.keyboard-body-area.for-preview,',
     '.keyboard-base-area,',
+    '.keyboard-header-area,',
+    '.keyboard-header-area.for-handwriting,',
+    '.keyboard-header-view,',
+    '.candidates-area,',
     '.keytop.for-candidate-key,',
     '.keytop.for-prime-header-tab {',
     '  background_color: #00000000;',
     '}',
-    '.keyboard-header-area,',
-    '.keyboard-header-view,',
-    '.candidates-area,',
+    // Desplegadas, las sugerencias ocupan el teclado y necesitan fondo liso.
     '.candidates-area.expanded {',
-    `  background_color: ${bar === base ? '#00000000' : bar};`,
+    `  background_color: ${bar};`,
+    '}',
+    '.keyboard-clipboard-offoverlay {',
+    `  background_color: ${base};`,
     '}',
     '/* end of full keyboard artwork */',
     `/* pixelboard-pattern ${pattern.id} ${pattern.colors
@@ -463,7 +485,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `/* Undocumented */`,
     `@def color_state_label_candidate_selected ${p.accentOnColor};`,
     `/* Undocumented */`,
-    `@def color_state_label_candidate ${p.text};`,
+    `@def color_state_label_candidate ${p.candidateText};`,
     `@def color_popup_label ${p.text};`,
     `@def color_state_popup_label_pressed ${p.accentOnColor};`,
     `@def default_popup_item_color_pressed ${p.accent};`,
@@ -487,7 +509,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     `@def color_keyboard_separator_numpad ${p.baseBg};`,
     `@def color_keyboard_top_separator ${p.barBg};`,
     `/* Undocumented */`,
-    `@def color_candidate_separator ${p.headerInactive};`,
+    `@def color_candidate_separator ${p.candidateSeparator};`,
     `/* Undocumented */`,
     `@def color_candidate_panel_separator ${p.baseBg};`,
     `@def color_key_paging_scrollbar ${p.keyBg};`,
@@ -1447,7 +1469,10 @@ export async function buildThemeZipBlob(
   const needsTexture =
     config.texture.enabled || styleSheetMd2.includes('bg_texture');
   if (needsTexture) {
-    const pngBlob = await generateBgTextureBlob(config.texture);
+    const pngBlob = await generateBgTextureBlob(
+      config.texture,
+      getPatternHeader(config)
+    );
     zip.file('bg_texture.png', pngBlob);
   }
 
@@ -1790,9 +1815,11 @@ export function auditRboardTheme(
     rgbToHex6(headerRgb)
   );
   const headerTextRatio = getContrastRatio(headerIconBase, headerRgb);
+  const patternHeader = getPatternHeader(config);
   const headerIconFallback = getReadableOnColor(rgbToHex6(headerRgb));
-  const headerRatio =
-    headerTextRatio >= 4.5
+  const headerRatio = patternHeader
+    ? getContrastRatio(hexToRgb(patternHeader.text), headerRgb)
+    : headerTextRatio >= 4.5
       ? headerTextRatio
       : getContrastRatio(hexToRgb(headerIconFallback), headerRgb);
 
