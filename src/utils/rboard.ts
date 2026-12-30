@@ -1220,7 +1220,24 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
     '  shadow_color: @web_color_key_bg;',
     '  elevation: 0;',
     `  edge_width: ${edgeWidth};`,
+    // Sin edge_color aquí, Gboard reserva el grosor pero no pinta el borde en
+    // letras, números y emoji: solo lo muestran Shift, espacio, Enter, etc.
+    ...(edgeWidth > 0 ? [`  edge_color: ${edgeColor};`] : []),
     '}',
+    // Las superficies que comparten .keytop pero no son teclas siguen sin borde.
+    ...(edgeWidth > 0
+      ? [
+          '.keytop.for-candidate-key,',
+          '.keytop.for-candidates-expansion-key,',
+          '.keytop.for-dashboard-key,',
+          '.keytop.for-category-key,',
+          '.keytop.for-prime-header-tab,',
+          '.keytop.for-numpad-big-panel-holder,',
+          '.keytop.transparent {',
+          '  edge_width: 0;',
+          '}',
+        ]
+      : []),
     '.keytop:pressed {',
     `  edge_color: ${edgeColor};`,
     '  shadow_color: @web_color_key_bg;',
