@@ -6,6 +6,7 @@ import {
   ManualOverrides,
   SavedTheme,
   ThemeConfig,
+  ThemePatternId,
 } from '../types/theme';
 import {
   compositeTokenOverBg,
@@ -13,9 +14,11 @@ import {
   getReadableOnColor,
   hexToRgb,
   makeToken,
+  normalizeHex6,
   rgbaHexToToken,
   tokenToGboardHex,
 } from './color';
+import { isKnownPattern } from './patterns';
 import { generateBgTextureBlob, hasActivePattern } from './texture';
 
 export const MANDATORY_MD2_SELECTORS = [
@@ -59,7 +62,7 @@ export const COLOR_FIELDS_META: ColorFieldMeta[] = [
   {
     key: 'color_base_bg',
     label: 'Fondo general del teclado',
-    hint: 'Base principal detras de las filas',
+    hint: 'Base principal detrás de las filas',
     group: 'Superficies',
   },
   {
@@ -388,6 +391,44 @@ export function generateVariablesCss(config: ThemeConfig): string {
 }
 
 /**
+ * El dibujo va en .keyboard-background, detrás de todo el teclado, y las capas
+ * que lo tapan quedan transparentes. Gboard solo carga la imagen con
+ * background_image_ref; background_image no tiene efecto. El comentario final
+ * permite recuperar el dibujo al volver a importar el .zip.
+ */
+function patternBackgroundCss(config: ThemeConfig): string[] {
+  const base = tokenToGboardHex(config.colors.color_base_bg);
+  const bar = tokenToGboardHex(config.colors.color_bar_bg);
+  const pattern = config.texture.pattern!;
+  return [
+    '/* begin of full keyboard artwork */',
+    '.keyboard-background {',
+    `  background_color: ${base};`,
+    '  background_image_ref: "bg_texture.png";',
+    '  background_image_gravity: bottom;',
+    '  background_image_scale_mode: fill_horizontal|fill_vertical;',
+    '}',
+    '.keyboard-body-area,',
+    '.keyboard-body-area.for-preview,',
+    '.keyboard-base-area,',
+    '.keytop.for-candidate-key,',
+    '.keytop.for-prime-header-tab {',
+    '  background_color: #00000000;',
+    '}',
+    '.keyboard-header-area,',
+    '.keyboard-header-view,',
+    '.candidates-area,',
+    '.candidates-area.expanded {',
+    `  background_color: ${bar === base ? '#00000000' : bar};`,
+    '}',
+    '/* end of full keyboard artwork */',
+    `/* pixelboard-pattern ${pattern.id} ${pattern.colors
+      .map((color) => normalizeHex6(color).slice(1))
+      .join(' ')} */`,
+  ];
+}
+
+/**
  * Literal Catppuccin PixelBoard v1.4.2 style_sheet_md2.css rules and selectors,
  * replacing only @def hex values (strictly #RRGGBB when 100% opaque and #RRGGBBAA
  * when translucent, zero chained @def, plain ASCII comments, LF line endings).
@@ -395,7 +436,8 @@ export function generateVariablesCss(config: ThemeConfig): string {
 export function generateStyleSheetMd2Css(config: ThemeConfig): string {
   const p = resolvePalette(config);
   const cornerRadius = getCornerRadiusNum(config.keyShape);
-  const useTexture = Boolean(config.texture.enabled);
+  const hasPattern = hasActivePattern(config.texture);
+  const useTexture = Boolean(config.texture.enabled) && !hasPattern;
 
   const lines: string[] = [
     `@def color_header ${p.barBg};`,
@@ -1137,6 +1179,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '  background_color: @default_borderless_space_bar_color_pressed;',
     '}',
     '/* end of pill shaped key */',
+    ...(hasPattern ? patternBackgroundCss(config) : []),
     '',
   ];
 
@@ -1402,7 +1445,7 @@ export async function buildThemeZipBlob(
   }
 
   const needsTexture =
-    config.texture.enabled || styleSheetMd2.includes('@bg_texture');
+    config.texture.enabled || styleSheetMd2.includes('bg_texture');
   if (needsTexture) {
     const pngBlob = await generateBgTextureBlob(config.texture);
     zip.file('bg_texture.png', pngBlob);
@@ -1631,7 +1674,7 @@ export function auditRboardTheme(
   const allTexts = [files.metadata, ...allCssTexts];
   const hasCrlf = allTexts.some((t) => t.includes('\r'));
   const hasBom = allTexts.some((t) => t.startsWith('\uFEFF'));
-  const referencesTexture = /@bg_texture\b/.test(withoutComments);
+  const referencesTexture = /\bbg_texture\b/.test(withoutComments);
   const rootFiles = [
     'metadata.json',
     'variables.css',
@@ -1858,6 +1901,26 @@ export async function importThemeFromZip(file: File): Promise<{
 
   if (styleSheetMd2Text) {
     overrides.styleSheetMd2 = styleSheetMd2Text;
+    const patternMatch = styleSheetMd2Text.match(
+      /\/\* pixelboard-pattern ([a-z]+)((?: [0-9A-F]{6})+) \*\//
+    );
+    const pattern = patternMatch && {
+      id: patternMatch[1] as ThemePatternId,
+      colors: patternMatch[2].trim().split(' ').map((hex) => `#${hex}`),
+    };
+    const base = styleSheetMd2Text.match(/@def color_base (#[0-9A-F]{6})/)?.[1];
+    if (pattern && base && isKnownPattern(pattern)) {
+      config.texture = {
+        enabled: true,
+        topColor: base,
+        topAlpha: 100,
+        bottomColor: base,
+        bottomAlpha: 100,
+        noiseIntensity: 0,
+        sheenIntensity: 0,
+        pattern,
+      };
+    }
     parseDefsInto(styleSheetMd2Text, {
       color_base: 'color_base_bg',
       color_header: 'color_bar_bg',
