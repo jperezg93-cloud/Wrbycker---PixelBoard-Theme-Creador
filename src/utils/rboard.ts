@@ -451,6 +451,62 @@ function patternBackgroundCss(config: ThemeConfig): string[] {
 }
 
 /**
+ * Textura de degradado (metálicos, cristal, líquidos): misma técnica que los
+ * dibujos. Debajo va el color base liso; sin él, Gboard pinta el gris de su
+ * tema por defecto detrás de las zonas translúcidas. Una barra superior de otro
+ * color sigue tapando la textura. El comentario final permite recuperarla al
+ * volver a importar el .zip.
+ */
+function gradientBackgroundCss(
+  config: ThemeConfig,
+  p: ReturnType<typeof resolvePalette>
+): string[] {
+  const base = tokenToGboardHex(makeToken(config.colors.color_base_bg.hex, 100));
+  const unifiedHeader = p.headerBgValue === 'transparent';
+  const t = config.texture;
+  const colorAlpha = (hex: string, alpha: number) =>
+    `${normalizeHex6(hex).slice(1)}/${alpha}`;
+  return [
+    '/* begin of full keyboard texture */',
+    '.keyboard-background {',
+    `  background_color: ${base};`,
+    '  background_image_ref: "bg_texture.png";',
+    '  background_image_gravity: bottom;',
+    '  background_image_scale_mode: fill_horizontal|fill_vertical;',
+    '}',
+    ...(unifiedHeader
+      ? [
+          '.keyboard-base-area,',
+          '.keyboard-header-area,',
+          '.keyboard-header-area.for-handwriting,',
+          '.keyboard-header-view,',
+          '.candidates-area,',
+          '.keytop.for-candidate-key,',
+          '.keytop.for-prime-header-tab,',
+        ]
+      : []),
+    '.keyboard-body-area,',
+    '.keyboard-body-area.for-preview {',
+    '  background_color: #00000000;',
+    '}',
+    ...(unifiedHeader
+      ? [
+          // Desplegadas, las sugerencias ocupan el teclado y necesitan fondo liso.
+          '.candidates-area.expanded,',
+          '.keyboard-clipboard-offoverlay {',
+          `  background_color: ${base};`,
+          '}',
+        ]
+      : []),
+    '/* end of full keyboard texture */',
+    `/* pixelboard-texture ${colorAlpha(t.topColor, t.topAlpha)} ${colorAlpha(
+      t.bottomColor,
+      t.bottomAlpha
+    )} ${t.noiseIntensity} ${t.sheenIntensity} */`,
+  ];
+}
+
+/**
  * Literal Catppuccin PixelBoard v1.4.2 style_sheet_md2.css rules and selectors,
  * replacing only @def hex values (strictly #RRGGBB when 100% opaque and #RRGGBBAA
  * when translucent, zero chained @def, plain ASCII comments, LF line endings).
@@ -816,14 +872,6 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '/* Color common */',
     '.keyboard-body-area {',
     '  background_color: @color_base;',
-    ...(useTexture
-      ? [
-          '  background_image: @bg_texture;',
-          '  background_image_scale_mode: fill_horizontal;',
-          '  background_image_gravity: bottom;',
-          '  background_image_tile_mode: disabled;',
-        ]
-      : []),
     '  background_shape: rectangle;',
     '  background_corner_radius_top_left: 0;',
     '  background_corner_radius_top_right: 0;',
@@ -849,14 +897,6 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '}',
     '.keyboard-body-area.for-preview {',
     '  background_color: @color_base;',
-    ...(useTexture
-      ? [
-          '  background_image: @bg_texture;',
-          '  background_image_scale_mode: fill_horizontal;',
-          '  background_image_gravity: center;',
-          '  background_image_tile_mode: disabled;',
-        ]
-      : []),
     '}',
     '.keyboard-header-area,',
     '.keyboard-header-view,',
@@ -1202,6 +1242,7 @@ export function generateStyleSheetMd2Css(config: ThemeConfig): string {
     '}',
     '/* end of pill shaped key */',
     ...(hasPattern ? patternBackgroundCss(config) : []),
+    ...(useTexture ? gradientBackgroundCss(config, p) : []),
     '',
   ];
 
@@ -1612,8 +1653,12 @@ export function auditRboardTheme(
   );
   const opaque8Digit = hashTokens.filter((h) => /^#[0-9a-fA-F]{6}FF$/i.test(h));
   const isSolidTheme = config.colors.color_base_bg.alpha >= 100;
+  // Con textura, las capas que van sobre la imagen llevan #00000000 a propósito.
   const solid8Digit = isSolidTheme && !hasActivePattern(config.texture)
-    ? hashTokens.filter((h) => h.length === 9)
+    ? hashTokens.filter(
+        (h) =>
+          h.length === 9 && !(config.texture.enabled && h === '#00000000')
+      )
     : [];
   const hasRgbaFunc = /\b(rgba?|hsla?)\s*\(/i.test(withoutComments);
   const chainedDefs =
@@ -1946,6 +1991,20 @@ export async function importThemeFromZip(file: File): Promise<{
         noiseIntensity: 0,
         sheenIntensity: 0,
         pattern,
+      };
+    }
+    const texture = styleSheetMd2Text.match(
+      /\/\* pixelboard-texture ([0-9A-F]{6})\/(\d+(?:\.\d+)?) ([0-9A-F]{6})\/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) (\d+(?:\.\d+)?) \*\//
+    );
+    if (texture) {
+      config.texture = {
+        enabled: true,
+        topColor: `#${texture[1]}`,
+        topAlpha: Number(texture[2]),
+        bottomColor: `#${texture[3]}`,
+        bottomAlpha: Number(texture[4]),
+        noiseIntensity: Number(texture[5]),
+        sheenIntensity: Number(texture[6]),
       };
     }
     parseDefsInto(styleSheetMd2Text, {
