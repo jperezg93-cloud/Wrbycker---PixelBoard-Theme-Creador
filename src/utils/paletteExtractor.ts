@@ -1,4 +1,8 @@
-import { ThemeConfig } from '../types/theme';
+import {
+  ThemeConfig,
+  ThemePatternConfig,
+  ThemeTextureConfig,
+} from '../types/theme';
 import { clamp, hexToRgb, makeToken } from './color';
 
 function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
@@ -59,6 +63,24 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
 }
 
+/** Tiñe el dibujo con el matiz nuevo y conserva la luz de cada trazo. */
+function tintPattern(
+  pattern: ThemePatternConfig | undefined,
+  hue: number
+): Pick<ThemeTextureConfig, 'pattern'> {
+  if (!pattern) return {};
+  return {
+    pattern: {
+      ...pattern,
+      colors: pattern.colors.map((hex) => {
+        const { r, g, b } = hexToRgb(hex);
+        const { s, l } = rgbToHsl(r, g, b);
+        return hslToHex(hue, s, l);
+      }),
+    },
+  };
+}
+
 /**
  * Generates a full, WCAG-legible 11-token Material You / PixelBoard theme from a single seed hex color.
  */
@@ -107,6 +129,7 @@ export function buildThemeFromSeed(
       },
       texture: {
         ...options.baseConfig.texture,
+        ...tintPattern(options.baseConfig.texture.pattern, h),
         topColor: hslToHex(h, neutralSat + 8, 97),
         bottomColor: hslToHex(h, neutralSat + 12, 86),
       },
@@ -146,6 +169,7 @@ export function buildThemeFromSeed(
     },
     texture: {
       ...options.baseConfig.texture,
+      ...tintPattern(options.baseConfig.texture.pattern, h),
       topColor: hslToHex(h, neutralSat + 16, 22),
       bottomColor: hslToHex(h, neutralSat + 6, 7),
     },

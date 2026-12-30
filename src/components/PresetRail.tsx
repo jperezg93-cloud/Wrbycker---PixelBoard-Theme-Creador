@@ -1,8 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { PresetCategory, ThemePreset } from '../types/theme';
 import { PRESET_CATEGORIES, THEME_PRESETS } from '../data/presets';
 import { getReadableOnColor, tokenToCssRgba } from '../utils/color';
+import {
+  generateBgTextureDataUrl,
+  getTextureCssPlacement,
+  hasActivePattern,
+} from '../utils/texture';
 
 interface PresetRailProps {
   activePresetId: string | null;
@@ -12,6 +17,7 @@ interface PresetRailProps {
 
 export const CATEGORY_LABELS: Record<PresetCategory, { label: string; technical?: boolean }> = {
   Todos: { label: 'Todos' },
+  Exclusivos: { label: 'Exclusivos' },
   Premium: { label: 'Premium', technical: true },
   Glass: { label: 'Cristal' },
   Sólido: { label: 'Sólido' },
@@ -22,6 +28,41 @@ export const CATEGORY_LABELS: Record<PresetCategory, { label: string; technical?
   Expressive: { label: 'Expresivo' },
   Liquid: { label: 'Líquido' },
 };
+
+export function getPresetBadge(preset: ThemePreset): string | null {
+  if (preset.isPremium) return 'Premium';
+  return preset.category === 'Exclusivos' ? 'Exclusivo' : null;
+}
+
+// Los presets no cambian, así que cada dibujo se genera una sola vez.
+const thumbPatternUrls = new Map<string, string>();
+
+/** Genera el dibujo cuando la miniatura se acerca a la pantalla, no al abrir. */
+function useThumbPattern(preset: ThemePreset) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [url, setUrl] = useState(() => thumbPatternUrls.get(preset.id));
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || url || !hasActivePattern(preset.config.texture)) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        const next =
+          thumbPatternUrls.get(preset.id) ??
+          generateBgTextureDataUrl(preset.config.texture, 480);
+        thumbPatternUrls.set(preset.id, next);
+        setUrl(next);
+      },
+      { rootMargin: '400px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [preset, url]);
+
+  return { ref, url };
+}
 
 const MINI_ROW_1 = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I'];
 const MINI_ROW_2 = ['A', 'S', 'D', 'F', 'G', 'H', 'J'];
@@ -41,13 +82,23 @@ export const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset })
       : preset.config.keyShape === 'expressive'
         ? '6px'
         : '4px';
-  const showBorder = preset.config.prefer_key_border;
+  const showBorder =
+    preset.config.prefer_key_border && preset.config.borderWidth !== '0dp';
+  const { ref: patternRef, url: patternUrl } = useThumbPattern(preset);
 
   return (
     <div className="relative w-full overflow-hidden rounded-xl border border-white/10 alpha-checker">
       <div
+        ref={patternRef}
         className="flex flex-col gap-1 p-2"
-        style={{ backgroundColor: baseBg }}
+        style={
+          patternUrl
+            ? {
+                backgroundImage: `url(${patternUrl})`,
+                ...getTextureCssPlacement(preset.config.texture),
+              }
+            : { backgroundColor: baseBg }
+        }
       >
         <div className="grid grid-cols-8 gap-[3px]">
           {MINI_ROW_1.map((ch) => (
@@ -128,7 +179,10 @@ export const PresetRail: React.FC<PresetRailProps> = ({
     () => THEME_PRESETS.filter((p) => p.isPremium === true).length,
     []
   );
-  const standardCount = THEME_PRESETS.length - premiumCount;
+  const exclusiveCount = THEME_PRESETS.filter(
+    (p) => p.category === 'Exclusivos'
+  ).length;
+  const standardCount = THEME_PRESETS.length - premiumCount - exclusiveCount;
 
   const filtered = useMemo(() => {
     if (category === 'Todos') return THEME_PRESETS;
@@ -145,7 +199,8 @@ export const PresetRail: React.FC<PresetRailProps> = ({
           {standardCount} + {premiumCount}{' '}
           <span translate="no" className="notranslate">
             Premium
-          </span>
+          </span>{' '}
+          + {exclusiveCount} Exclusivos
         </>
       );
     }
@@ -228,12 +283,12 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                   >
                     {preset.name}
                   </span>
-                  {preset.isPremium && (
+                  {getPresetBadge(preset) && (
                     <span
                       translate="no"
                       className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#7239FC]/20 text-[#75EBCB] border border-[#75EBCB]/30 notranslate shrink-0"
                     >
-                      Premium
+                      {getPresetBadge(preset)}
                     </span>
                   )}
                 </div>
@@ -332,12 +387,12 @@ export const PresetRail: React.FC<PresetRailProps> = ({
                     >
                       {preset.name}
                     </span>
-                    {preset.isPremium && (
+                    {getPresetBadge(preset) && (
                       <span
                         translate="no"
                         className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#7239FC]/20 text-[#75EBCB] border border-[#75EBCB]/30 notranslate shrink-0"
                       >
-                        Premium
+                        {getPresetBadge(preset)}
                       </span>
                     )}
                   </span>

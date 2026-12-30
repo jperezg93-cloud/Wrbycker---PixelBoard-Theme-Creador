@@ -24,6 +24,7 @@ import {
   hexToRgb,
   tokenToCssRgba,
 } from '../utils/color';
+import { getTextureCssPlacement } from '../utils/texture';
 
 type BackdropMode = 'photo' | 'nothing' | 'chat-light' | 'chat-dark';
 type KeyboardView = 'qwerty' | 'symbols' | 'emoji' | 'clipboard';
@@ -138,8 +139,7 @@ export const CompactKeyboardPreview: React.FC<{
             backgroundImage: config.texture.enabled
               ? `url(${texturePreviewUrl})`
               : undefined,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
+            ...getTextureCssPlacement(config.texture),
           }}
         >
           {/* Row 1 */}
@@ -679,8 +679,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                 backgroundImage: config.texture.enabled
                   ? `url(${texturePreviewUrl})`
                   : undefined,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
+                ...getTextureCssPlacement(config.texture),
               }}
             >
               {/* .candidates-area / .keyboard-header-area / .keyboard-header-view */}

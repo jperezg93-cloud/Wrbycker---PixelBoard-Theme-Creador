@@ -5,6 +5,7 @@ export type BorderWidthOption = '0dp' | '0.5dp' | '1dp' | '1.5dp' | '2dp';
 export type PresetCategory =
   | 'Todos'
   | 'Premium'
+  | 'Exclusivos'
   | 'Glass'
   | 'Sólido'
   | 'Metálico'
@@ -33,6 +34,33 @@ export interface ThemeColors {
   color_border: ColorToken;
 }
 
+export type ThemePatternId =
+  | 'tinta'
+  | 'esquirlas'
+  | 'plancton'
+  | 'eclipse'
+  | 'orquidea'
+  | 'barro'
+  | 'talavera'
+  | 'cempasuchil'
+  | 'maiz'
+  | 'nopal'
+  | 'zen'
+  | 'semitono'
+  | 'terrazo'
+  | 'helechos'
+  | 'cotas'
+  | 'chicle'
+  | 'limonada'
+  | 'ondas'
+  | 'formas'
+  | 'abanicos';
+
+export interface ThemePatternConfig {
+  id: ThemePatternId;
+  colors: string[]; // #RRGGBB
+}
+
 export interface ThemeTextureConfig {
   enabled: boolean;
   topColor: string; // #RRGGBB
@@ -41,6 +69,8 @@ export interface ThemeTextureConfig {
   bottomAlpha: number; // 0-100
   noiseIntensity: number; // 0-100
   sheenIntensity: number; // 0-100
+  /** Dibujo mate opaco sobre el degradado; solo lo usan los temas Exclusivos. */
+  pattern?: ThemePatternConfig;
 }
 
 export interface ThemeConfig {

@@ -16,7 +16,7 @@ import {
   rgbaHexToToken,
   tokenToGboardHex,
 } from './color';
-import { generateBgTextureBlob } from './texture';
+import { generateBgTextureBlob, hasActivePattern } from './texture';
 
 export const MANDATORY_MD2_SELECTORS = [
   '.keyboard-body-area',
@@ -250,9 +250,13 @@ function resolvePalette(config: ThemeConfig) {
 
   const panelBg = formatSurface(c.color_panel_bg);
   const popupBg = formatSurface(c.color_popup_bg);
-  const keyBg = formatSurface(c.color_key_bg);
+  // Sobre un dibujo, las teclas conservan su alfa para que el trazo siga por debajo.
+  const formatKey = hasActivePattern(config.texture)
+    ? tokenToGboardHex
+    : formatSurface;
+  const keyBg = formatKey(c.color_key_bg);
   const keyPressed = formatSurface(c.color_key_pressed);
-  const keyAction = formatSurface(c.color_key_action);
+  const keyAction = formatKey(c.color_key_action);
   const accent = formatSurface(c.color_accent);
   const accentPressed = isSolidTheme
     ? toSolidOpaqueHex(
@@ -1540,7 +1544,7 @@ export function auditRboardTheme(
   );
   const opaque8Digit = hashTokens.filter((h) => /^#[0-9a-fA-F]{6}FF$/i.test(h));
   const isSolidTheme = config.colors.color_base_bg.alpha >= 100;
-  const solid8Digit = isSolidTheme
+  const solid8Digit = isSolidTheme && !hasActivePattern(config.texture)
     ? hashTokens.filter((h) => h.length === 9)
     : [];
   const hasRgbaFunc = /\b(rgba?|hsla?)\s*\(/i.test(withoutComments);
