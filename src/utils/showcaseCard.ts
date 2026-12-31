@@ -67,7 +67,7 @@ export async function generateShowcaseCardBlob(
   const leftX = 56;
   ctx.fillStyle = '#94A3B8';
   ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('PIXELBOARD / GBOARD · RBOARD V3', leftX, 92);
+  ctx.fillText('TEMA PARA PIXELBOARD · GBOARD', leftX, 92);
 
   // Theme Name
   ctx.fillStyle = '#F8FAFC';
@@ -154,7 +154,7 @@ export async function generateShowcaseCardBlob(
   // Footer credit bottom-left
   ctx.fillStyle = '#64748B';
   ctx.font = '500 14px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('PixelBoard Studio by wrbycker · Rboard v3 (.zip / .pack)', leftX, H - 46);
+  ctx.fillText('PixelBoard Studio by wrbycker · Tema .zip / .pack', leftX, H - 46);
 
   // 3. Right column: Phone backdrop + Real Keyboard Vector Render
   const phoneX = 535;
@@ -243,9 +243,9 @@ export async function generateShowcaseCardBlob(
   ctx.textAlign = 'center';
   ctx.fillText('PixelBoard', phoneX + phoneW * 0.25, kbY + 30);
   ctx.fillStyle = headerText;
-  ctx.fillText('Rboard', phoneX + phoneW * 0.5, kbY + 30);
+  ctx.fillText('Studio', phoneX + phoneW * 0.5, kbY + 30);
   ctx.fillStyle = headerSec;
-  ctx.fillText('v3', phoneX + phoneW * 0.75, kbY + 30);
+  ctx.fillText('wrbycker', phoneX + phoneW * 0.75, kbY + 30);
 
   // Keys rendering
   const padX = 14;

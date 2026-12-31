@@ -13,7 +13,7 @@ Funciona en el navegador y es un producto público de wrbycker dentro de Univers
 3. Si quieres llevarte varios, reúnelos en `Mi_Coleccion.pack`.
 4. En Android, abre los ajustes de PixelBoard → **Tema → Temas personalizados** (`Theme > Custom themes`), importa el archivo y aplícalo.
 
-Los temas son para el mod PixelBoard, así que necesitas tenerlo instalado. Rboard v3 MD2 es solo el nombre del formato de archivo que usa.
+Los temas son para el mod PixelBoard, así que necesitas tenerlo instalado.
 
 ## Qué incluye
 

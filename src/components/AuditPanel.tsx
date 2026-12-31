@@ -18,7 +18,7 @@ export const AuditPanel: React.FC<AuditPanelProps> = ({ checks }) => {
           <h3 className="text-sm font-semibold text-white">
             Auditoría técnica{' '}
             <span translate="no" className="notranslate">
-              Rboard v3
+              PixelBoard
             </span>
           </h3>
           <p className="mt-0.5 text-xs text-slate-400">

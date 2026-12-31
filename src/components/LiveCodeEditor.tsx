@@ -15,7 +15,7 @@ interface LiveCodeEditorProps {
 }
 
 const FILE_META: Array<{ id: ThemeFileKey; filename: string; desc: string }> = [
-  { id: 'metadata', filename: 'metadata.json', desc: 'Manifiesto Rboard v3' },
+  { id: 'metadata', filename: 'metadata.json', desc: 'Manifiesto PixelBoard' },
   { id: 'variables', filename: 'variables.css', desc: '8 @def base' },
   {
     id: 'styleSheetMd2',
