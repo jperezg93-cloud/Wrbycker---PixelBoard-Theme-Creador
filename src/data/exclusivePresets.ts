@@ -467,7 +467,7 @@ export const EXCLUSIVE_PRESETS: ThemePreset[] = [
     subtitle: 'Serie Mexicana 1: papel calado en cada tecla',
     light: false,
     base: '#000000',
-    bar: '#600034',
+    bar: '#AD005E',
     key: makeToken('#1A1216', 100),
     pressed: '#4A1030',
     action: makeToken('#24161D', 100),

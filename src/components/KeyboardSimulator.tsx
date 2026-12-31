@@ -24,7 +24,12 @@ import {
   hexToRgb,
   tokenToCssRgba,
 } from '../utils/color';
-import { getGarlandStyle, getKeyArt, getKeyArtStyle } from '../utils/keyArt';
+import {
+  getGarlandStyle,
+  getKeyArt,
+  getKeyArtNavColor,
+  getKeyArtStyle,
+} from '../utils/keyArt';
 import { getPatternHeader, getTextureCssPlacement } from '../utils/texture';
 
 type BackdropMode = 'photo' | 'nothing' | 'chat-light' | 'chat-dark';
@@ -344,7 +349,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
 
   const c = config.colors;
   // Con teclas dibujadas, el color de cada fila ya va en la tecla.
-  const showTexture = config.texture.enabled && !getKeyArt(config.texture);
+  const keyArt = getKeyArt(config.texture);
+  const showTexture = config.texture.enabled && !keyArt;
   const effectiveBorders = config.prefer_key_border && showBorders;
   const activeWallpaper = customWallpaperUrl || DEFAULT_WALLPAPER;
 
@@ -1264,9 +1270,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
               <div
                 className="flex items-center justify-between px-6 pb-2.5 pt-1"
                 style={
-                  getKeyArt(config.texture)
-                    ? { backgroundColor: tokenToCssRgba(c.color_bar_bg) }
-                    : undefined
+                  keyArt ? { backgroundColor: getKeyArtNavColor(keyArt) } : undefined
                 }
               >
                 <span style={{ color: colors.textSec }}>

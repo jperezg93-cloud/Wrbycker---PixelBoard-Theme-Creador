@@ -5,6 +5,8 @@ import {
   GARLAND,
   PAPER_SHADE,
   PATTERN_SIZE,
+  centerPanel,
+  cut,
   drawPattern,
   isKnownPattern,
   scallopedSheet,
@@ -53,43 +55,6 @@ export function getKeyArt(texture: ThemeTextureConfig): ThemePatternConfig | nul
     : null;
 }
 
-function diamond(path: Path2D, x: number, y: number, rx: number, ry: number): void {
-  path.moveTo(x, y - ry);
-  path.lineTo(x + rx, y);
-  path.lineTo(x, y + ry);
-  path.lineTo(x - rx, y);
-  path.closePath();
-}
-
-function dot(path: Path2D, x: number, y: number, r: number): void {
-  path.moveTo(x + r, y);
-  path.arc(x, y, r, 0, Math.PI * 2);
-}
-
-function flower(path: Path2D, x: number, y: number, r: number): void {
-  dot(path, x, y, r * 0.2);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4;
-    const d = r * 0.66;
-    const px = x + Math.cos(a) * d;
-    const py = y + Math.sin(a) * d;
-    path.moveTo(px + Math.cos(a) * r * 0.34, py + Math.sin(a) * r * 0.34);
-    path.ellipse(px, py, r * 0.34, r * 0.17, a, 0, Math.PI * 2);
-  }
-}
-
-/** Centro limpio detrás del carácter: una elipse cuadrada. */
-function centerPanel(rx: number, ry: number, power: number): Path2D {
-  const path = new Path2D();
-  const soft = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / power);
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * Math.PI * 2;
-    path.lineTo(rx * soft(Math.cos(a)), ry * soft(Math.sin(a)));
-  }
-  path.closePath();
-  return path;
-}
-
 /** Huecos cargados hacia orillas y esquinas; el centro queda para la letra. */
 function cutouts(kind: KeyArtKind, w: number, h: number): Path2D {
   const path = new Path2D();
@@ -103,32 +68,32 @@ function cutouts(kind: KeyArtKind, w: number, h: number): Path2D {
   if (kind === 'tecla' || kind === 'mod') {
     // `mod` repite la tecla de letras y suma una columna de huecos por lado.
     const [r, b] = kind === 'mod' ? [48, B] : [R, B];
-    mirror(r - 13.5, b - 14, (x, y) => diamond(path, x, y, 6.5, 7.5));
-    mirror(r - 26, b - 9, (x, y) => dot(path, x, y, 2.8));
-    mirror(r - 8.5, b - 28, (x, y) => dot(path, x, y, 2.8));
-    mirror(0, b - 9.5, (x, y) => diamond(path, x, y, 8, 4));
-    if (kind === 'tecla') mirror(r - 7.5, 0, (x, y) => diamond(path, x, y, 3.2, 8));
+    mirror(r - 13.5, b - 14, (x, y) => cut.diamond(path, x, y, 6.5, 7.5));
+    mirror(r - 26, b - 9, (x, y) => cut.hole(path, x, y, 2.8));
+    mirror(r - 8.5, b - 28, (x, y) => cut.hole(path, x, y, 2.8));
+    mirror(0, b - 9.5, (x, y) => cut.diamond(path, x, y, 8, 4));
+    if (kind === 'tecla') mirror(r - 7.5, 0, (x, y) => cut.diamond(path, x, y, 3.2, 8));
     else {
-      mirror(R - 9, b - 24, (x, y) => diamond(path, x, y, 5, 8));
-      mirror(R - 8, b - 9, (x, y) => dot(path, x, y, 2.8));
+      mirror(R - 9, b - 24, (x, y) => cut.diamond(path, x, y, 5, 8));
+      mirror(R - 8, b - 9, (x, y) => cut.hole(path, x, y, 2.8));
     }
   } else if (kind === 'espacio') {
     const step = (w - 20) / 6;
-    for (let i = 0; i < 6; i++) flower(path, -w / 2 + 10 + step * (i + 0.5), 0, 25);
+    for (let i = 0; i < 6; i++) cut.flower(path, -w / 2 + 10 + step * (i + 0.5), 0, 25);
     for (let i = 1; i < 6; i++) {
       const x = -w / 2 + 10 + step * i;
-      diamond(path, x, 0, 5, 11);
-      mirror(x, B - 20, (px, py) => diamond(path, px, py, 7, 8));
+      cut.diamond(path, x, 0, 5, 11);
+      mirror(x, B - 20, (px, py) => cut.diamond(path, px, py, 7, 8));
     }
     for (let i = 0; i < 6; i++) {
       const x = -w / 2 + 10 + step * (i + 0.5);
       for (const dx of [-13, 0, 13]) {
-        for (const s of [-1, 1]) dot(path, x + dx, s * (B - 12), 3);
+        for (const s of [-1, 1]) cut.hole(path, x + dx, s * (B - 12), 3);
       }
     }
     for (const s of [-1, 1]) {
-      diamond(path, s * (R - 10), 0, 4, 9);
-      for (const t of [-1, 1]) diamond(path, s * (R - 14), t * (B - 18), 6, 8);
+      cut.diamond(path, s * (R - 10), 0, 4, 9);
+      for (const t of [-1, 1]) cut.diamond(path, s * (R - 14), t * (B - 18), 6, 8);
     }
   }
   return path;
@@ -155,12 +120,6 @@ function drawKeyArt(
   if (paper) {
     ctx.fillStyle = paper;
     ctx.fill(sheet);
-    if (plate) {
-      ctx.fillStyle = shadedPaper(paper);
-      ctx.beginPath();
-      ctx.roundRect(-54, -25, 108, 50, 12);
-      ctx.fill();
-    }
   } else {
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fill(sheet);
@@ -169,7 +128,11 @@ function drawKeyArt(
   const shade = pressed ? CENTER_PRESSED : PAPER_SHADE;
   if (kind === 'tecla' || kind === 'mod') {
     ctx.fillStyle = `rgba(0, 0, 0, ${shade})`;
-    ctx.fill(centerPanel(kind === 'mod' ? 36 : 34, 39, 2.8));
+    ctx.fill(
+      plate
+        ? centerPanel(0, 0, 52, 39, 6)
+        : centerPanel(0, 0, kind === 'mod' ? 36 : 34, 39, 2.8)
+    );
   } else if (pressed) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.fill(sheet);
@@ -241,7 +204,7 @@ function toCachedUrl(canvas: HTMLCanvasElement): string {
   return url;
 }
 
-/** Color liso de la barra de navegación: continúa la guirnalda de arriba. */
+/** Color liso de la barra de navegación, del mismo rosa que la guirnalda. */
 export function getKeyArtNavColor(art: ThemePatternConfig): string {
   return shadedPaper(art.colors[2]);
 }

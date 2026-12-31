@@ -850,16 +850,66 @@ export function scallopedSheet(cx: number, cy: number, w: number, h: number): Pa
 /** Alfa del negro que oscurece el papel donde va texto en blanco hueso. */
 export const PAPER_SHADE = 0.58;
 
-/** El mismo papel, ya oscurecido: fondo de las sugerencias y barra de navegación. */
-export function shadedPaper(hex: string): string {
+/** El mismo papel, oscurecido como el centro de las teclas. */
+export function shadedPaper(hex: string, shade = PAPER_SHADE): string {
   const { r, g, b } = hexToRgb(hex);
   return (
     '#' +
     [r, g, b]
-      .map((v) => Math.round(v * (1 - PAPER_SHADE)).toString(16).padStart(2, '0'))
+      .map((v) => Math.round(v * (1 - shade)).toString(16).padStart(2, '0'))
       .join('')
       .toUpperCase()
   );
+}
+
+/** Papel de la guirnalda: más vivo que el centro de las teclas, sin perder lectura. */
+export function garlandPaper(colors: string[]): string {
+  return shadedPaper(colors[2], 0.24);
+}
+
+function diamond(path: Path2D, x: number, y: number, rx: number, ry: number): void {
+  path.moveTo(x, y - ry);
+  path.lineTo(x + rx, y);
+  path.lineTo(x, y + ry);
+  path.lineTo(x - rx, y);
+  path.closePath();
+}
+
+function hole(path: Path2D, x: number, y: number, r: number): void {
+  path.moveTo(x + r, y);
+  path.arc(x, y, r, 0, TAU);
+}
+
+function cutFlower(path: Path2D, x: number, y: number, r: number): void {
+  hole(path, x, y, r * 0.2);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const px = x + Math.cos(a) * r * 0.66;
+    const py = y + Math.sin(a) * r * 0.66;
+    path.moveTo(px + Math.cos(a) * r * 0.34, py + Math.sin(a) * r * 0.34);
+    path.ellipse(px, py, r * 0.34, r * 0.17, a, 0, TAU);
+  }
+}
+
+/** Huecos con los que se cala el papel. */
+export const cut = { diamond, hole, flower: cutFlower };
+
+/** Centro limpio detrás del carácter: una elipse cuadrada. */
+export function centerPanel(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  power: number
+): Path2D {
+  const path = new Path2D();
+  const soft = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / power);
+  for (let i = 0; i < 96; i++) {
+    const a = (i / 96) * TAU;
+    path.lineTo(cx + rx * soft(Math.cos(a)), cy + ry * soft(Math.sin(a)));
+  }
+  path.closePath();
+  return path;
 }
 
 /** Zona de las sugerencias en el lienzo de papelpicado, en px de un Moto G85. */
@@ -893,30 +943,32 @@ const papelpicado: Draw = (ctx, W, H, c) => {
   };
   box(black, 0, 0, W, H);
 
-  // Guirnalda: hoja oscura detrás de iconos y sugerencias, con el fleco vivo.
-  const festoons = 20;
-  const step = W / festoons;
-  box(shadedPaper(c[2]), 0, 0, W, 406);
+  // Guirnalda: hoja calada detrás de iconos y sugerencias. Los iconos caen en los
+  // múltiplos impares de 108 y las flores, en los pares.
+  box(garlandPaper(c), 0, 0, W, 406);
   box(c[2], 0, 405, W, 12);
-  bumps(0, W, 416, festoons, 14);
-  ctx.fillStyle = black;
-  ctx.beginPath();
-  for (let i = 0; i < festoons; i++) {
-    const x = step * (i + 0.5);
-    ctx.moveTo(x, 408);
-    ctx.lineTo(x + 8, 416);
-    ctx.lineTo(x, 424);
-    ctx.lineTo(x - 8, 416);
-    ctx.closePath();
-    for (const dx of [-17, 17]) {
-      ctx.moveTo(x + dx + 3, 412);
-      ctx.arc(x + dx, 412, 3, 0, TAU);
+  bumps(0, W, 416, 20, 14);
+  const holes = new Path2D();
+  const mid = 356;
+  for (let i = 0; i <= 10; i += 2) cut.flower(holes, i * 108, mid, 36);
+  for (let i = 0; i < 10; i++) {
+    const x = 54 + i * 108;
+    cut.diamond(holes, x, mid, 5, 15);
+    for (const y of [mid - 34, mid + 34]) {
+      cut.diamond(holes, x, y, 9, 11);
+      for (const dx of [-20, 20]) cut.hole(holes, x + dx, y, 4);
     }
   }
-  ctx.fill();
-  // Remate sobre la barra de navegación, que es del mismo tono.
-  ctx.fillStyle = shadedPaper(c[2]);
-  bumps(0, W, 1080, 90, 6);
+  for (let i = 1; i < 10; i += 2) {
+    for (const y of [mid - 38, mid + 38]) cut.diamond(holes, i * 108, y, 11, 5);
+  }
+  for (let i = 0; i < 20; i++) {
+    const x = 54 * (i + 0.5);
+    cut.diamond(holes, x, 416, 8, 8);
+    for (const dx of [-17, 17]) cut.hole(holes, x + dx, 412, 3);
+  }
+  ctx.fillStyle = black;
+  ctx.fill(holes);
 
   // De abajo hacia arriba: cada hoja cae sobre la siguiente. El cambio va
   // ondulado porque en ?123, con cuatro filas, cae dentro de algunas teclas.
@@ -931,22 +983,27 @@ const papelpicado: Draw = (ctx, W, H, c) => {
   // Fila inferior: está en el mismo sitio en letras y en ?123, así que aquí se
   // termina lo que no cabe en la plantilla que comparten las teclas de función.
   const bottom = c[4 % c.length];
-  box(black, 178, 945, 110, 126);
-  box(black, 790, 945, 110, 126);
-  for (const cx of [233, 845]) {
-    ctx.fillStyle = bottom;
-    ctx.fill(scallopedSheet(cx, 1004.5, 92, 120));
-    // Gboard baja la coma y el punto hasta la orilla: van sobre un hueco.
-    ctx.fillStyle = black;
-    ctx.beginPath();
-    ctx.arc(cx, 1041.5, 11.5, 0, TAU);
-    ctx.fill();
-  }
-  // «?123» y «ABC» son más anchos que el centro de la tecla.
+  const middle = 1009;
+  box(black, 178, 945, 110, 135);
+  box(black, 790, 945, 110, 135);
+  ctx.fillStyle = bottom;
+  for (const cx of [233, 845]) ctx.fill(scallopedSheet(cx, middle, 97, 122));
+  // «?123» y «ABC» son más anchos que el centro de la plantilla: el fondo oscurece
+  // solo lo que falta alrededor, para que se vea una hoja pareja.
+  const wide = centerPanel(106.5, middle, 53, 39.5, 6);
+  wide.addPath(centerPanel(106.5, middle, 36, 39, 2.8));
   ctx.fillStyle = shadedPaper(bottom);
-  ctx.beginPath();
-  ctx.roundRect(106.5 - 54, 1004.5 - 25, 108, 50, 12);
-  ctx.fill();
+  ctx.fill(wide, 'evenodd');
+  // Gboard baja la coma y el punto: su centro oscuro llega un poco más abajo.
+  for (const cx of [233, 845]) {
+    const low = centerPanel(cx, middle + 3.5, 36.5, 43, 2.8);
+    low.addPath(centerPanel(cx, middle, 36.5, 39.5, 2.8));
+    ctx.fill(low, 'evenodd');
+  }
+
+  // Gboard toma de este punto el color de las esquinas detrás de la app y de los
+  // botones redondos. En letras queda tapado por el margen entre dos filas.
+  box(garlandPaper(c), 558, 558, 9, 6);
 };
 
 const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {
