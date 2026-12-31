@@ -54,7 +54,8 @@ export type ThemePatternId =
   | 'limonada'
   | 'ondas'
   | 'formas'
-  | 'abanicos';
+  | 'abanicos'
+  | 'papelpicado';
 
 export interface ThemePatternConfig {
   id: ThemePatternId;

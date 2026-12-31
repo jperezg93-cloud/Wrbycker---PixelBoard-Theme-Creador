@@ -24,6 +24,7 @@ import {
   hexToRgb,
   tokenToCssRgba,
 } from '../utils/color';
+import { getKeyArt, getKeyArtStyle } from '../utils/keyArt';
 import { getPatternHeader, getTextureCssPlacement } from '../utils/texture';
 
 type BackdropMode = 'photo' | 'nothing' | 'chat-light' | 'chat-dark';
@@ -94,6 +95,8 @@ export const CompactKeyboardPreview: React.FC<{
 }> = ({ config, texturePreviewUrl, onOpenFullView }) => {
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const c = config.colors;
+  // Con teclas dibujadas, el color de cada fila ya va en la tecla.
+  const showTexture = config.texture.enabled && !getKeyArt(config.texture);
 
   const keyRadius =
     config.keyShape === 'rectangular'
@@ -133,10 +136,10 @@ export const CompactKeyboardPreview: React.FC<{
         <div
           className="select-none px-1.5 py-2.5 flex flex-col gap-1.5"
           style={{
-            backgroundColor: config.texture.enabled
+            backgroundColor: showTexture
               ? 'transparent'
               : colors.baseBg,
-            backgroundImage: config.texture.enabled
+            backgroundImage: showTexture
               ? `url(${texturePreviewUrl})`
               : undefined,
             ...getTextureCssPlacement(config.texture),
@@ -160,6 +163,7 @@ export const CompactKeyboardPreview: React.FC<{
                     color: colors.text,
                     borderRadius: keyRadius,
                     border: `${borderPx} solid ${colors.border}`,
+                    ...getKeyArtStyle(config, 'tecla', 1, active),
                   }}
                 >
                   {item.key.toUpperCase()}
@@ -186,6 +190,7 @@ export const CompactKeyboardPreview: React.FC<{
                     color: colors.text,
                     borderRadius: keyRadius,
                     border: `${borderPx} solid ${colors.border}`,
+                    ...getKeyArtStyle(config, 'tecla', 2, active),
                   }}
                 >
                   {k.toUpperCase()}
@@ -203,6 +208,7 @@ export const CompactKeyboardPreview: React.FC<{
                 color: colors.text,
                 borderRadius: actionRadius,
                 border: `${borderPx} solid ${colors.border}`,
+                ...getKeyArtStyle(config, 'mod', 3),
               }}
             >
               <ArrowBigUp className="h-4 w-4" />
@@ -226,6 +232,7 @@ export const CompactKeyboardPreview: React.FC<{
                       color: colors.text,
                       borderRadius: keyRadius,
                       border: `${borderPx} solid ${colors.border}`,
+                      ...getKeyArtStyle(config, 'tecla', 3, active),
                     }}
                   >
                     {k.toUpperCase()}
@@ -240,6 +247,7 @@ export const CompactKeyboardPreview: React.FC<{
                 color: colors.text,
                 borderRadius: actionRadius,
                 border: `${borderPx} solid ${colors.border}`,
+                ...getKeyArtStyle(config, 'mod', 3),
               }}
             >
               <Delete className="h-4 w-4" />
@@ -256,6 +264,7 @@ export const CompactKeyboardPreview: React.FC<{
                 color: colors.text,
                 borderRadius: actionRadius,
                 border: `${borderPx} solid ${colors.border}`,
+                ...getKeyArtStyle(config, 'mod', 4),
               }}
             >
               ?123
@@ -267,9 +276,10 @@ export const CompactKeyboardPreview: React.FC<{
                 color: colors.textSec,
                 borderRadius: keyRadius,
                 border: `${borderPx} solid ${colors.border}`,
+                ...getKeyArtStyle(config, 'espacio', 4),
               }}
             >
-              Español
+              {getKeyArt(config.texture) ? null : 'Español'}
             </span>
             <span
               className="flex h-9 w-12 shrink-0 items-center justify-center"
@@ -278,6 +288,7 @@ export const CompactKeyboardPreview: React.FC<{
                 color: colors.onAccent,
                 borderRadius: actionRadius,
                 border: `${borderPx} solid ${colors.border}`,
+                ...getKeyArtStyle(config, 'enter', 4),
               }}
             >
               <CornerDownLeft className="h-4 w-4" />
@@ -332,6 +343,8 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
   ]);
 
   const c = config.colors;
+  // Con teclas dibujadas, el color de cada fila ya va en la tecla.
+  const showTexture = config.texture.enabled && !getKeyArt(config.texture);
   const effectiveBorders = config.prefer_key_border && showBorders;
   const activeWallpaper = customWallpaperUrl || DEFAULT_WALLPAPER;
 
@@ -678,10 +691,10 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
             <div
               className="relative select-none"
               style={{
-                backgroundColor: config.texture.enabled
+                backgroundColor: showTexture
                   ? 'transparent'
                   : colors.baseBg,
-                backgroundImage: config.texture.enabled
+                backgroundImage: showTexture
                   ? `url(${texturePreviewUrl})`
                   : undefined,
                 ...getTextureCssPlacement(config.texture),
@@ -975,6 +988,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                               color: colors.text,
                               borderRadius: keyRadius,
                               border: `${borderPx} solid ${colors.border}`,
+                              ...getKeyArtStyle(config, 'tecla', 1, isPressed),
                             }}
                           >
                             {item.hint && (
@@ -1039,6 +1053,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                               color: colors.text,
                               borderRadius: keyRadius,
                               border: `${borderPx} solid ${colors.border}`,
+                              ...getKeyArtStyle(config, 'tecla', 2, isPressed),
                             }}
                           >
                             {shifted && view === 'qwerty' ? k.toUpperCase() : k}
@@ -1066,6 +1081,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: actionRadius,
                         border: `${borderPx} solid ${colors.border}`,
+                        ...getKeyArtStyle(config, 'mod', 3, shifted && view === 'qwerty'),
                       }}
                       aria-label="Mayúsculas"
                     >
@@ -1104,6 +1120,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                               color: colors.text,
                               borderRadius: keyRadius,
                               border: `${borderPx} solid ${colors.border}`,
+                              ...getKeyArtStyle(config, 'tecla', 3, isPressed),
                             }}
                           >
                             {shifted && view === 'qwerty' ? k.toUpperCase() : k}
@@ -1127,6 +1144,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: actionRadius,
                         border: `${borderPx} solid ${colors.border}`,
+                        ...getKeyArtStyle(config, 'mod', 3, activeKey === 'backspace'),
                       }}
                       aria-label="Borrar"
                     >
@@ -1148,6 +1166,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: actionRadius,
                         border: `${borderPx} solid ${colors.border}`,
+                        ...getKeyArtStyle(config, 'mod', 4),
                       }}
                     >
                       {view === 'symbols' ? 'ABC' : '?123'}
@@ -1162,6 +1181,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
+                        ...getKeyArtStyle(config, 'mod', 4),
                       }}
                     >
                       ,
@@ -1176,6 +1196,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
+                        ...getKeyArtStyle(config, 'tecla', 4),
                       }}
                       aria-label="Idioma o emojis"
                     >
@@ -1184,6 +1205,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
 
                     <button
                       type="button"
+                      aria-label="Espacio"
                       onMouseDown={() => setActiveKey('space')}
                       onMouseUp={() => setActiveKey(null)}
                       onMouseLeave={() => setActiveKey(null)}
@@ -1197,9 +1219,10 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.textSec,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
+                        ...getKeyArtStyle(config, 'espacio', 4, activeKey === 'space'),
                       }}
                     >
-                      Español
+                      {getKeyArt(config.texture) ? null : 'Español'}
                     </button>
 
                     <button
@@ -1211,6 +1234,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
+                        ...getKeyArtStyle(config, 'mod', 4),
                       }}
                     >
                       .
@@ -1225,6 +1249,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.onAccent,
                         borderRadius: actionRadius,
                         border: `${borderPx} solid ${colors.border}`,
+                        ...getKeyArtStyle(config, 'enter', 4),
                       }}
                       aria-label="Enviar"
                     >

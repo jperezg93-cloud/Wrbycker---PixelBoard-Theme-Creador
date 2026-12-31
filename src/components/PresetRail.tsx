@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { PresetCategory, ThemePreset } from '../types/theme';
 import { PRESET_CATEGORIES, THEME_PRESETS } from '../data/presets';
 import { getReadableOnColor, tokenToCssRgba } from '../utils/color';
+import { getKeyArt, getKeyArtStyle } from '../utils/keyArt';
 import {
   generateBgTextureDataUrl,
   getPatternHeader,
@@ -45,7 +46,13 @@ function useThumbPattern(preset: ThemePreset) {
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || url || !hasActivePattern(preset.config.texture)) return;
+    if (
+      !el ||
+      url ||
+      !hasActivePattern(preset.config.texture) ||
+      getKeyArt(preset.config.texture)
+    )
+      return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
@@ -116,6 +123,7 @@ export const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset })
                 color: textCol,
                 borderRadius: radius,
                 border: showBorder ? `1px solid ${borderCol}` : 'none',
+                ...getKeyArtStyle(preset.config, 'tecla', 1),
               }}
             >
               {ch}
@@ -133,6 +141,7 @@ export const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset })
                 color: textCol,
                 borderRadius: radius,
                 border: showBorder ? `1px solid ${borderCol}` : 'none',
+                ...getKeyArtStyle(preset.config, 'tecla', 2),
               }}
             >
               {ch}
@@ -146,6 +155,7 @@ export const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset })
               backgroundColor: actionBg,
               borderRadius: radius,
               border: showBorder ? `1px solid ${borderCol}` : 'none',
+              ...getKeyArtStyle(preset.config, 'mod', 4),
             }}
           />
           <span
@@ -154,6 +164,7 @@ export const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset })
               backgroundColor: keyBg,
               borderRadius: radius,
               border: showBorder ? `1px solid ${borderCol}` : 'none',
+              ...getKeyArtStyle(preset.config, 'espacio', 4),
             }}
           />
           <span
@@ -163,6 +174,7 @@ export const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset })
               color: onAccent,
               borderRadius:
                 preset.config.keyShape === 'expressive' ? '9999px' : radius,
+                ...getKeyArtStyle(preset.config, 'enter', 4),
             }}
           >
             ↵

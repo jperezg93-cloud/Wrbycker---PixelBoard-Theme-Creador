@@ -62,7 +62,10 @@ function exclusive(spec: ExclusiveSpec): ThemePreset {
   };
 }
 
-/** 20 temas con dibujo propio: 15 de autor y 5 en pastel neón. */
+/**
+ * 21 temas con dibujo propio: 15 de autor, 5 en pastel neón y Papel picado, el
+ * primero de la Serie Mexicana, que además dibuja cada tecla (ver keyArt.ts).
+ */
 export const EXCLUSIVE_PRESETS: ThemePreset[] = [
   exclusive({
     id: 'tinta-de-calamar',
@@ -456,6 +459,25 @@ export const EXCLUSIVE_PRESETS: ThemePreset[] = [
     pattern: {
       id: 'abanicos',
       colors: ['#FF8A5C', '#FFC24F', '#FF9FB8', '#FFE7AB'],
+    },
+  }),
+  exclusive({
+    id: 'papel-picado',
+    name: 'Papel picado',
+    subtitle: 'Serie Mexicana 1: papel calado en cada tecla',
+    light: false,
+    base: '#000000',
+    key: makeToken('#1A1216', 100),
+    pressed: '#4A1030',
+    action: makeToken('#24161D', 100),
+    accent: '#E4007C',
+    popup: '#24161D',
+    panel: '#0B0709',
+    text: '#F4EDE0',
+    textSec: '#D9CDBB',
+    pattern: {
+      id: 'papelpicado',
+      colors: ['#00B5AD', '#FFA10A', '#E4007C'],
     },
   }),
 ];

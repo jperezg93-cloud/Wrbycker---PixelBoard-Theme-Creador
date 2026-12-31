@@ -18,8 +18,9 @@ import {
   rgbaHexToToken,
   tokenToGboardHex,
 } from './color';
+import { KEY_ART_FILES, getKeyArt, keyArtCss, renderKeyArtFiles } from './keyArt';
 import { isKnownPattern } from './patterns';
-import { generateBgTextureBlob, getPatternHeader, hasActivePattern } from './texture';
+import { canvasToPngBlob, generateBgTextureBlob, getPatternHeader, hasActivePattern } from './texture';
 
 export const MANDATORY_MD2_SELECTORS = [
   '.keyboard-body-area',
@@ -443,6 +444,16 @@ function patternBackgroundCss(config: ThemeConfig): string[] {
     '.keyboard-clipboard-offoverlay {',
     `  background_color: ${base};`,
     '}',
+    // Sin fila de números, la primera franja quedaría detrás de las sugerencias.
+    ...(getKeyArt(config.texture)
+      ? [
+          '.keyboard-header-area,',
+          '.keyboard-header-area.for-handwriting,',
+          '.keyboard-header-view {',
+          `  background_color: ${bar};`,
+          '}',
+        ]
+      : []),
     '/* end of full keyboard artwork */',
     `/* pixelboard-pattern ${pattern.id} ${pattern.colors
       .map((color) => normalizeHex6(color).slice(1))
@@ -1443,6 +1454,7 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
     '  background_color: @web_color_accent_pressed;',
     '}',
     '/* end of pill shaped key */',
+    ...(getKeyArt(config.texture) ? keyArtCss() : []),
     '',
   ];
 
@@ -1453,7 +1465,8 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
  * Literal Catppuccin roundedkeys_patch_border.css (BORDER flavor rounded keys patch).
  */
 export function generateRoundedKeysPatchCss(config: ThemeConfig): string {
-  const radius = getCornerRadiusNum(config.keyShape);
+  // Una esquina redondeada recortaría la plantilla y dejaría ver la franja.
+  const radius = getKeyArt(config.texture) ? 0 : getCornerRadiusNum(config.keyShape);
   const lines = [
     '.keytop.for-space-bar,',
     '.keytop {',
@@ -1515,6 +1528,11 @@ export async function buildThemeZipBlob(
       getPatternHeader(config)
     );
     zip.file('bg_texture.png', pngBlob);
+  }
+  if (getKeyArt(config.texture)) {
+    for (const { name, canvas } of renderKeyArtFiles(config)) {
+      zip.file(name, await canvasToPngBlob(canvas, name));
+    }
   }
 
   return zip.generateAsync({
@@ -1752,6 +1770,7 @@ export function auditRboardTheme(
     'style_sheet_md2_border.css',
     ...(includeRoundedPatch ? ['roundedkeys_patch_border.css'] : []),
     ...(referencesTexture || config.texture.enabled ? ['bg_texture.png'] : []),
+    ...(getKeyArt(config.texture) ? KEY_ART_FILES : []),
   ];
 
   checks.push({

@@ -820,6 +820,88 @@ const abanicos: Draw = (ctx, W, H, c) => {
   }
 };
 
+/** Medios círculos por todo el borde, con uno en cada esquina. */
+export function scallopedSheet(cx: number, cy: number, w: number, h: number): Path2D {
+  const nx = Math.max(3, Math.round(w / 11.5));
+  const ny = Math.max(3, Math.round(h / 12));
+  const sx = w / nx;
+  const sy = h / ny;
+  const left = cx - w / 2;
+  const top = cy - h / 2;
+  const path = new Path2D();
+  path.rect(left + sx / 2, top + sy / 2, w - sx, h - sy);
+  const bump = (x: number, y: number) => {
+    path.moveTo(x + sx / 2, y);
+    path.ellipse(x, y, sx / 2, sy / 2, 0, 0, Math.PI * 2);
+  };
+  for (let i = 0; i < nx; i++) {
+    const x = left + sx * (i + 0.5);
+    bump(x, top + sy / 2);
+    bump(x, top + h - sy / 2);
+  }
+  for (let i = 1; i < ny - 1; i++) {
+    const y = top + sy * (i + 0.5);
+    bump(left + sx / 2, y);
+    bump(left + w - sx / 2, y);
+  }
+  return path;
+}
+
+/**
+ * Franjas de papel, una por fila de teclas (c: colores que se alternan desde la
+ * fila de números). Medidas en un Moto G85 con Gboard a 1080 px; el dentado de
+ * cada tecla lo pone su plantilla, en keyArt.ts. El cambio de franja va ondulado
+ * porque en ?123, con cuatro filas, cae dentro de algunas teclas.
+ */
+const papelpicado: Draw = (ctx, W, H, c) => {
+  const L = 31;
+  const R = 1049;
+  const rows = [433, 555, 681, 809, 939, 1071];
+  const wave = (y: number, amp: number) => {
+    const n = 88;
+    for (let i = 0; i < n; i++) {
+      const x = R - ((R - L) * (i + 0.5)) / n;
+      ctx.ellipse(x, y, (R - L) / n / 2, amp, 0, 0, Math.PI);
+    }
+  };
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, W, H);
+  // De abajo hacia arriba: cada hoja cae sobre la siguiente.
+  for (let i = rows.length - 2; i >= 0; i--) {
+    ctx.fillStyle = c[i % c.length];
+    ctx.beginPath();
+    ctx.moveTo(L, rows[i]);
+    ctx.lineTo(R, rows[i]);
+    ctx.lineTo(R, rows[i + 1]);
+    if (i < rows.length - 2) wave(rows[i + 1], 5);
+    ctx.lineTo(L, rows[i + 1]);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Orillas entre teclas: quedan bajo el margen negro de cada plantilla y solo
+  // asoman en la coma y el punto, cuya imagen se recorta a lo ancho.
+  ctx.fillStyle = '#000000';
+  const columns = [31, 132, 233, 335, 437, 539, 641, 743, 845, 947, 1049];
+  for (const x of columns) ctx.fillRect(x - 4, 433, 8, 336);
+  for (const x of [182, 284, 386, 488, 590, 692, 794, 896]) ctx.fillRect(x - 4, 813, 8, 122);
+  ctx.beginPath();
+  ctx.rect(182, 938, 102, 133);
+  ctx.rect(794, 938, 102, 133);
+  ctx.clip();
+  for (const cx of [233, 845]) {
+    ctx.fillRect(cx - 51, 942, 102, 129);
+    ctx.fillStyle = c[4 % c.length];
+    ctx.fill(scallopedSheet(cx, 1006.5, 92, 156));
+    ctx.fillStyle = '#000000';
+    // Gboard baja estos dos signos hasta la orilla: ahí el papel se oscurece.
+    ctx.beginPath();
+    ctx.rect(cx - 51, 1044, 102, 27);
+    ctx.globalAlpha = 0.58;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+};
+
 const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {
   tinta: { draw: tinta, inks: 4 },
   esquirlas: { draw: esquirlas, inks: 5 },
@@ -841,6 +923,7 @@ const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {
   ondas: { draw: ondas, inks: 4 },
   formas: { draw: formas, inks: 4 },
   abanicos: { draw: abanicos, inks: 4 },
+  papelpicado: { draw: papelpicado, inks: 3 },
 };
 
 export const PATTERN_SIZE = 1080;
