@@ -322,7 +322,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
   const [popupKey, setPopupKey] = useState<string | null>(null);
   const [wallpaperBroken, setWallpaperBroken] = useState(false);
   const [typedText, setTypedText] = useState(
-    'Probando mi tema Rboard v3 en vivo'
+    'Probando mi tema PixelBoard en vivo'
   );
   const [messages, setMessages] = useState<
     Array<{ from: 'them' | 'me'; text: string }>
@@ -639,7 +639,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                   <p className="mt-1 font-mono text-[11px] text-white/60">
                     VISTA PREVIA ·{' '}
                     <span translate="no" className="notranslate">
-                      RBOARD V3
+                      PIXELBOARD
                     </span>
                   </p>
                 </div>
@@ -758,12 +758,12 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                   />
                   <button
                     type="button"
-                    onClick={() => setTypedText((p) => p + 'Rboard ')}
+                    onClick={() => setTypedText((p) => p + 'Studio ')}
                     translate="no"
                     className="notranslate cursor-pointer truncate"
                     style={{ color: colors.headerIcon }}
                   >
-                    Rboard
+                    Studio
                   </button>
                   <span
                     className="h-3.5 w-[1px] shrink-0"
@@ -771,12 +771,12 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                   />
                   <button
                     type="button"
-                    onClick={() => setTypedText((p) => p + 'v3 ')}
+                    onClick={() => setTypedText((p) => p + 'wrbycker ')}
                     translate="no"
                     className="notranslate cursor-pointer truncate"
                     style={{ color: colors.headerSec }}
                   >
-                    v3
+                    wrbycker
                   </button>
                 </div>
 

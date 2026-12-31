@@ -300,7 +300,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
                   translate="no"
                   className="notranslate text-xs text-slate-400 font-mono"
                 >
-                  Formato Rboard v3 · #RRGGBB / #RRGGBBAA
+                  Formato PixelBoard · #RRGGBB / #RRGGBBAA
                 </span>
                 <button
                   type="button"
