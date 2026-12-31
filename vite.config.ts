@@ -29,7 +29,7 @@ export default defineConfig(() => {
           name: 'PixelBoard Studio by wrbycker',
           short_name: 'PB Studio',
           description:
-            'Estudio profesional para diseñar, auditar y exportar temas Rboard v3 (.zip y .pack) para PixelBoard y Gboard.',
+            'Estudio profesional para diseñar, auditar y exportar temas para PixelBoard, el mod de Gboard de Akshay Kadam.',
           theme_color: '#0B0C10',
           background_color: '#0B0C10',
           display: 'standalone',

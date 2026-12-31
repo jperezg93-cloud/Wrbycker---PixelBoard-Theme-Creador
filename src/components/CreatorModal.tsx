@@ -13,7 +13,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
   if (!open) return null;
 
   const handleCopySpec = async () => {
-    const specText = `PixelBoard / Gboard Rboard v3 — Instalación y reglas\n\n- Importar en Android: Gboard → Tema → Temas personalizados (Custom themes) → Importar .zip o .pack\n- Raíz del .zip: metadata.json, variables.css, style_sheet_md2.css, style_sheet_md2_border.css, roundedkeys_patch_border.css (y bg_texture.png si aplica)\n- Colores en #RRGGBB (100 % opaco) y #RRGGBBAA (alfa al final para temas translúcidos)\n- ID único con timestamp: "patcher_<Date.now()>"\n- Colección (.pack): archivo ZIP con cada tema .zip individual en la raíz\n\nHecho con PixelBoard Studio by wrbycker`;
+    const specText = `PixelBoard (mod de Gboard) — Instalación y reglas\n\n- Importar en Android: ajustes de PixelBoard → Tema → Temas personalizados (Custom themes) → Importar .zip o .pack\n- Raíz del .zip: metadata.json, variables.css, style_sheet_md2.css, style_sheet_md2_border.css, roundedkeys_patch_border.css (y bg_texture.png si aplica)\n- Colores en #RRGGBB (100 % opaco) y #RRGGBBAA (alfa al final para temas translúcidos)\n- ID único con timestamp: "patcher_<Date.now()>"\n- Colección (.pack): archivo ZIP con cada tema .zip individual en la raíz\n\nHecho con PixelBoard Studio by wrbycker`;
     try {
       await navigator.clipboard.writeText(specText);
       setCopiedSpec(true);
@@ -48,9 +48,9 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
                 wrbycker · PixelBoard Studio
               </h2>
               <p className="text-xs text-slate-400 truncate">
-                Herramienta gratuita para temas{' '}
+                Temas gratuitos para{' '}
                 <span translate="no" className="notranslate">
-                  Rboard v3
+                  PixelBoard
                 </span>
               </p>
             </div>
@@ -101,10 +101,31 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
                   <span translate="no" className="notranslate">
                     PixelBoard Studio
                   </span>{' '}
-                  nace de un proyecto que dejó de actualizarse, pero cuya
-                  utilidad sigue vigente. Como usuario de este teclado, decidí
-                  recuperar aquella idea, desarrollarla y devolverla
+                  nace de una comunidad de temas que quedó inactiva, pero cuya
+                  utilidad sigue vigente. Como usuario del mod{' '}
+                  <span translate="no" className="notranslate">
+                    PixelBoard
+                  </span>
+                  , decidí recuperar aquella idea, desarrollarla y devolverla
                   gratuitamente a la comunidad.
+                </p>
+                <p className="text-sm leading-relaxed text-slate-300">
+                  Los temas son para{' '}
+                  <a
+                    href="https://github.com/Akshayykadam/PixelBoard"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    translate="no"
+                    className="notranslate font-medium text-[#75EBCB] underline underline-offset-2"
+                  >
+                    PixelBoard
+                  </a>
+                  , el mod de{' '}
+                  <span translate="no" className="notranslate">
+                    Gboard
+                  </span>{' '}
+                  de Akshay Kadam. Proyecto independiente, sin afiliación
+                  oficial con Google ni con el creador del mod.
                 </p>
                 <p className="text-xs font-semibold text-[#75EBCB]">
                   Created by Jael
@@ -183,7 +204,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
                   </span>{' '}
                   en{' '}
                   <span translate="no" className="notranslate">
-                    PixelBoard / Gboard
+                    PixelBoard
                   </span>
                 </h3>
                 <p>
@@ -195,10 +216,10 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
                   <code translate="no" className="notranslate">
                     Mi_Coleccion.pack
                   </code>
-                  ). Luego en Android abre{' '}
+                  ). Luego en Android abre los ajustes de{' '}
                   <strong>
                     <span translate="no" className="notranslate">
-                      Gboard
+                      PixelBoard
                     </span>{' '}
                     → Tema → Temas personalizados
                   </strong>{' '}
@@ -279,7 +300,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({ open, onClose }) => 
                   translate="no"
                   className="notranslate text-xs text-slate-400 font-mono"
                 >
-                  Rboard v3 · #RRGGBB / #RRGGBBAA
+                  Formato Rboard v3 · #RRGGBB / #RRGGBBAA
                 </span>
                 <button
                   type="button"
