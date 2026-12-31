@@ -143,7 +143,7 @@ export function renderBgTextureCanvas(
 
   if (pattern) {
     drawPattern(ctx, pattern);
-    // Con teclas dibujadas la barra es lisa y las franjas no llegan a ella.
+    // La guirnalda ya trae su zona oscura detrás de las sugerencias.
     if (header && pattern.id !== 'papelpicado') {
       softenHeader(ctx, TEXTURE_WIDTH, header, [config.topColor, ...pattern.colors]);
     }

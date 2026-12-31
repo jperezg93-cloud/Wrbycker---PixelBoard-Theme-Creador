@@ -847,59 +847,106 @@ export function scallopedSheet(cx: number, cy: number, w: number, h: number): Pa
   return path;
 }
 
+/** Alfa del negro que oscurece el papel donde va texto en blanco hueso. */
+export const PAPER_SHADE = 0.58;
+
+/** El mismo papel, ya oscurecido: fondo de las sugerencias y barra de navegación. */
+export function shadedPaper(hex: string): string {
+  const { r, g, b } = hexToRgb(hex);
+  return (
+    '#' +
+    [r, g, b]
+      .map((v) => Math.round(v * (1 - PAPER_SHADE)).toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
+
+/** Zona de las sugerencias en el lienzo de papelpicado, en px de un Moto G85. */
+export const GARLAND = { top: 308, bottom: 433 };
+
 /**
- * Franjas de papel, una por fila de teclas (c: colores que se alternan desde la
- * fila de números). Medidas en un Moto G85 con Gboard a 1080 px; el dentado de
- * cada tecla lo pone su plantilla, en keyArt.ts. El cambio de franja va ondulado
- * porque en ?123, con cuatro filas, cae dentro de algunas teclas.
+ * Fondo de Papel picado (c: colores que se alternan desde la fila de números; el
+ * tercero es también el de la guirnalda). Lleva una franja por fila y el dentado
+ * lo pone la plantilla de cada tecla, en keyArt.ts. Medido en un Moto G85 con
+ * Gboard a 1080 px. Las franjas se meten unos px bajo el margen de las teclas:
+ * Gboard corre el fondo medio píxel y, al ras, asomarían como líneas.
  */
 const papelpicado: Draw = (ctx, W, H, c) => {
-  const L = 31;
-  const R = 1049;
-  const rows = [433, 555, 681, 809, 939, 1071];
-  const wave = (y: number, amp: number) => {
-    const n = 88;
-    for (let i = 0; i < n; i++) {
-      const x = R - ((R - L) * (i + 0.5)) / n;
-      ctx.ellipse(x, y, (R - L) / n / 2, amp, 0, 0, Math.PI);
-    }
+  const L = 33;
+  const R = 1047;
+  const rows = [437, 555, 681, 809, 939, 1067];
+  const black = '#000000';
+  const box = (color: string, x: number, y: number, w: number, h: number) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
   };
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, W, H);
-  // De abajo hacia arriba: cada hoja cae sobre la siguiente.
-  for (let i = rows.length - 2; i >= 0; i--) {
-    ctx.fillStyle = c[i % c.length];
+  const bumps = (x0: number, x1: number, y: number, n: number, amp: number) => {
+    const step = (x1 - x0) / n;
     ctx.beginPath();
-    ctx.moveTo(L, rows[i]);
-    ctx.lineTo(R, rows[i]);
-    ctx.lineTo(R, rows[i + 1]);
-    if (i < rows.length - 2) wave(rows[i + 1], 5);
-    ctx.lineTo(L, rows[i + 1]);
-    ctx.closePath();
+    for (let i = 0; i < n; i++) {
+      const x = x0 + step * (i + 0.5);
+      ctx.moveTo(x + step / 2, y);
+      ctx.ellipse(x, y, step / 2, amp, 0, 0, TAU);
+    }
     ctx.fill();
-  }
-  // Orillas entre teclas: quedan bajo el margen negro de cada plantilla y solo
-  // asoman en la coma y el punto, cuya imagen se recorta a lo ancho.
-  ctx.fillStyle = '#000000';
-  const columns = [31, 132, 233, 335, 437, 539, 641, 743, 845, 947, 1049];
-  for (const x of columns) ctx.fillRect(x - 4, 433, 8, 336);
-  for (const x of [182, 284, 386, 488, 590, 692, 794, 896]) ctx.fillRect(x - 4, 813, 8, 122);
+  };
+  box(black, 0, 0, W, H);
+
+  // Guirnalda: hoja oscura detrás de iconos y sugerencias, con el fleco vivo.
+  const festoons = 20;
+  const step = W / festoons;
+  box(shadedPaper(c[2]), 0, 0, W, 406);
+  box(c[2], 0, 405, W, 12);
+  bumps(0, W, 416, festoons, 14);
+  ctx.fillStyle = black;
   ctx.beginPath();
-  ctx.rect(182, 938, 102, 133);
-  ctx.rect(794, 938, 102, 133);
-  ctx.clip();
-  for (const cx of [233, 845]) {
-    ctx.fillRect(cx - 51, 942, 102, 129);
-    ctx.fillStyle = c[4 % c.length];
-    ctx.fill(scallopedSheet(cx, 1006.5, 92, 156));
-    ctx.fillStyle = '#000000';
-    // Gboard baja estos dos signos hasta la orilla: ahí el papel se oscurece.
-    ctx.beginPath();
-    ctx.rect(cx - 51, 1044, 102, 27);
-    ctx.globalAlpha = 0.58;
-    ctx.fill();
-    ctx.globalAlpha = 1;
+  for (let i = 0; i < festoons; i++) {
+    const x = step * (i + 0.5);
+    ctx.moveTo(x, 408);
+    ctx.lineTo(x + 8, 416);
+    ctx.lineTo(x, 424);
+    ctx.lineTo(x - 8, 416);
+    ctx.closePath();
+    for (const dx of [-17, 17]) {
+      ctx.moveTo(x + dx + 3, 412);
+      ctx.arc(x + dx, 412, 3, 0, TAU);
+    }
   }
+  ctx.fill();
+  // Remate sobre la barra de navegación, que es del mismo tono.
+  ctx.fillStyle = shadedPaper(c[2]);
+  bumps(0, W, 1080, 90, 6);
+
+  // De abajo hacia arriba: cada hoja cae sobre la siguiente. El cambio va
+  // ondulado porque en ?123, con cuatro filas, cae dentro de algunas teclas.
+  for (let i = rows.length - 2; i >= 0; i--) {
+    box(c[i % c.length], L, rows[i], R - L, rows[i + 1] - rows[i]);
+    if (i < rows.length - 2) bumps(L, R, rows[i + 1], 88, 5);
+  }
+  const columns = [132, 233, 335, 437, 539, 641, 743, 845, 947];
+  for (const x of columns) box(black, x - 4, 433, 8, 336);
+  for (const x of [182, 284, 386, 488, 590, 692, 794, 896]) box(black, x - 4, 813, 8, 122);
+
+  // Fila inferior: está en el mismo sitio en letras y en ?123, así que aquí se
+  // termina lo que no cabe en la plantilla que comparten las teclas de función.
+  const bottom = c[4 % c.length];
+  box(black, 178, 945, 110, 126);
+  box(black, 790, 945, 110, 126);
+  for (const cx of [233, 845]) {
+    ctx.fillStyle = bottom;
+    ctx.fill(scallopedSheet(cx, 1004.5, 92, 120));
+    // Gboard baja la coma y el punto hasta la orilla: van sobre un hueco.
+    ctx.fillStyle = black;
+    ctx.beginPath();
+    ctx.arc(cx, 1041.5, 11.5, 0, TAU);
+    ctx.fill();
+  }
+  // «?123» y «ABC» son más anchos que el centro de la tecla.
+  ctx.fillStyle = shadedPaper(bottom);
+  ctx.beginPath();
+  ctx.roundRect(106.5 - 54, 1004.5 - 25, 108, 50, 12);
+  ctx.fill();
 };
 
 const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {

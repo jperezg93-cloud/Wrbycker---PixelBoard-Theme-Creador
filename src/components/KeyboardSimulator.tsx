@@ -24,7 +24,7 @@ import {
   hexToRgb,
   tokenToCssRgba,
 } from '../utils/color';
-import { getKeyArt, getKeyArtStyle } from '../utils/keyArt';
+import { getGarlandStyle, getKeyArt, getKeyArtStyle } from '../utils/keyArt';
 import { getPatternHeader, getTextureCssPlacement } from '../utils/texture';
 
 type BackdropMode = 'photo' | 'nothing' | 'chat-light' | 'chat-dark';
@@ -710,6 +710,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                   borderBottom: hasTwoToneHeader
                     ? `1px solid ${colors.border}`
                     : 'none',
+                  ...getGarlandStyle(config),
                 }}
               >
                 <div className="flex items-center gap-1">
@@ -1181,7 +1182,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
-                        ...getKeyArtStyle(config, 'mod', 4),
+                        ...getKeyArtStyle(config, 'tecla', 4),
                       }}
                     >
                       ,
@@ -1234,7 +1235,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
-                        ...getKeyArtStyle(config, 'mod', 4),
+                        ...getKeyArtStyle(config, 'tecla', 4),
                       }}
                     >
                       .
@@ -1260,7 +1261,14 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
               )}
 
               {/* Bottom navigation pill area matching Android gesture bar */}
-              <div className="flex items-center justify-between px-6 pb-2.5 pt-1">
+              <div
+                className="flex items-center justify-between px-6 pb-2.5 pt-1"
+                style={
+                  getKeyArt(config.texture)
+                    ? { backgroundColor: tokenToCssRgba(c.color_bar_bg) }
+                    : undefined
+                }
+              >
                 <span style={{ color: colors.textSec }}>
                   <Settings className="h-3.5 w-3.5 opacity-60" />
                 </span>

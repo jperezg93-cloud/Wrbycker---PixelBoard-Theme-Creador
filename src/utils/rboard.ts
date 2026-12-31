@@ -18,7 +18,7 @@ import {
   rgbaHexToToken,
   tokenToGboardHex,
 } from './color';
-import { KEY_ART_FILES, getKeyArt, keyArtCss, renderKeyArtFiles } from './keyArt';
+import { KEY_ART_FILES, getKeyArt, getKeyArtNavColor, keyArtCss, renderKeyArtFiles } from './keyArt';
 import { isKnownPattern } from './patterns';
 import { canvasToPngBlob, generateBgTextureBlob, getPatternHeader, hasActivePattern } from './texture';
 
@@ -415,7 +415,10 @@ export function generateVariablesCss(config: ThemeConfig): string {
  * permite recuperar el dibujo al volver a importar el .zip.
  */
 function patternBackgroundCss(config: ThemeConfig): string[] {
-  const base = tokenToGboardHex(config.colors.color_base_bg);
+  const art = getKeyArt(config.texture);
+  const base = art
+    ? getKeyArtNavColor(art)
+    : tokenToGboardHex(config.colors.color_base_bg);
   const bar = tokenToGboardHex(config.colors.color_bar_bg);
   const pattern = config.texture.pattern!;
   return [
@@ -444,13 +447,12 @@ function patternBackgroundCss(config: ThemeConfig): string[] {
     '.keyboard-clipboard-offoverlay {',
     `  background_color: ${base};`,
     '}',
-    // Sin fila de números, la primera franja quedaría detrás de las sugerencias.
-    ...(getKeyArt(config.texture)
+    ...(art
       ? [
-          '.keyboard-header-area,',
-          '.keyboard-header-area.for-handwriting,',
-          '.keyboard-header-view {',
-          `  background_color: ${bar};`,
+          '.navbar,',
+          '.navbar.for-one-handed,',
+          '.navbar-overlay {',
+          `  background_color: ${base};`,
           '}',
         ]
       : []),

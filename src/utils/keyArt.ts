@@ -1,7 +1,15 @@
 import type { CSSProperties } from 'react';
 import { ThemeConfig, ThemePatternConfig, ThemeTextureConfig } from '../types/theme';
 import { normalizeHex6 } from './color';
-import { isKnownPattern, scallopedSheet } from './patterns';
+import {
+  GARLAND,
+  PAPER_SHADE,
+  PATTERN_SIZE,
+  drawPattern,
+  isKnownPattern,
+  scallopedSheet,
+  shadedPaper,
+} from './patterns';
 
 /**
  * Teclas con forma propia (Serie Mexicana). Cada tecla exporta una plantilla:
@@ -13,8 +21,6 @@ type Ctx = CanvasRenderingContext2D;
 export type KeyArtKind = 'tecla' | 'mod' | 'espacio' | 'enter';
 
 const BLACK = '#000000';
-/** Oscurece el centro: letras en blanco hueso a más de 6:1 sobre cualquier papel. */
-const CENTER = 0.58;
 const CENTER_PRESSED = 0.86;
 
 interface Sheet {
@@ -29,10 +35,11 @@ interface Sheet {
  * espacio son más altas que cualquier tecla: siempre se ajustan al ancho y el
  * papel no cambia de tamaño. `mod` sirve a Shift, borrar y ?123 (151 px) y a la
  * coma y el punto (102 px); con 140 de alto conserva el dentado en todas.
+ * Los lados de la coma y el punto los termina el fondo (ver papelpicado).
  */
 const SHEETS: Record<KeyArtKind, Sheet> = {
   tecla: { image: [102, 216], paper: [92, 108] },
-  mod: { image: [153, 140], paper: [126, 108] },
+  mod: { image: [153, 140], paper: [120, 108] },
   espacio: { image: [408, 216], paper: [396, 108] },
   enter: { image: [153, 133], paper: [142, 110] },
 };
@@ -93,16 +100,18 @@ function cutouts(kind: KeyArtKind, w: number, h: number): Path2D {
   };
   const R = w / 2;
   const B = h / 2;
-  if (kind === 'tecla') {
-    mirror(R - 13.5, B - 14, (x, y) => diamond(path, x, y, 6.5, 7.5));
-    mirror(R - 26, B - 9, (x, y) => dot(path, x, y, 2.8));
-    mirror(R - 8.5, B - 28, (x, y) => dot(path, x, y, 2.8));
-    mirror(0, B - 9.5, (x, y) => diamond(path, x, y, 8, 4));
-    mirror(R - 7.5, 0, (x, y) => diamond(path, x, y, 3.2, 8));
-  } else if (kind === 'mod') {
-    mirror(R - 7, B - 7, (x, y) => dot(path, x, y, 3));
-    for (let x = 0; x < R - 14; x += 12) mirror(x, B - 6, (px, py) => dot(path, px, py, 2.4));
-    for (let y = 0; y < B - 14; y += 12) mirror(R - 6, y, (px, py) => dot(path, px, py, 2.4));
+  if (kind === 'tecla' || kind === 'mod') {
+    // `mod` repite la tecla de letras y suma una columna de huecos por lado.
+    const [r, b] = kind === 'mod' ? [48, B] : [R, B];
+    mirror(r - 13.5, b - 14, (x, y) => diamond(path, x, y, 6.5, 7.5));
+    mirror(r - 26, b - 9, (x, y) => dot(path, x, y, 2.8));
+    mirror(r - 8.5, b - 28, (x, y) => dot(path, x, y, 2.8));
+    mirror(0, b - 9.5, (x, y) => diamond(path, x, y, 8, 4));
+    if (kind === 'tecla') mirror(r - 7.5, 0, (x, y) => diamond(path, x, y, 3.2, 8));
+    else {
+      mirror(R - 9, b - 24, (x, y) => diamond(path, x, y, 5, 8));
+      mirror(R - 8, b - 9, (x, y) => dot(path, x, y, 2.8));
+    }
   } else if (kind === 'espacio') {
     const step = (w - 20) / 6;
     for (let i = 0; i < 6; i++) flower(path, -w / 2 + 10 + step * (i + 0.5), 0, 25);
@@ -129,7 +138,13 @@ function cutouts(kind: KeyArtKind, w: number, h: number): Path2D {
  * Dibuja la tecla centrada en el lienzo. Sin `paper` deja el papel transparente
  * (plantilla exportada); con `paper` la pinta completa para la vista previa.
  */
-function drawKeyArt(ctx: Ctx, kind: KeyArtKind, pressed: boolean, paper: string | null): void {
+function drawKeyArt(
+  ctx: Ctx,
+  kind: KeyArtKind,
+  pressed: boolean,
+  paper: string | null,
+  plate = false
+): void {
   const { width, height } = ctx.canvas;
   const [w, h] = SHEETS[kind].paper;
   ctx.fillStyle = BLACK;
@@ -140,15 +155,21 @@ function drawKeyArt(ctx: Ctx, kind: KeyArtKind, pressed: boolean, paper: string 
   if (paper) {
     ctx.fillStyle = paper;
     ctx.fill(sheet);
+    if (plate) {
+      ctx.fillStyle = shadedPaper(paper);
+      ctx.beginPath();
+      ctx.roundRect(-54, -25, 108, 50, 12);
+      ctx.fill();
+    }
   } else {
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fill(sheet);
     ctx.globalCompositeOperation = 'source-over';
   }
-  const shade = pressed ? CENTER_PRESSED : CENTER;
+  const shade = pressed ? CENTER_PRESSED : PAPER_SHADE;
   if (kind === 'tecla' || kind === 'mod') {
     ctx.fillStyle = `rgba(0, 0, 0, ${shade})`;
-    ctx.fill(kind === 'tecla' ? centerPanel(34, 39, 2.8) : centerPanel(w / 2 - 10, h / 2 - 10, 8));
+    ctx.fill(centerPanel(kind === 'mod' ? 36 : 34, 39, 2.8));
   } else if (pressed) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.fill(sheet);
@@ -195,20 +216,61 @@ const previewCache = new Map<string, HTMLCanvasElement>();
 export function renderKeyArtPreview(
   kind: KeyArtKind,
   paper: string,
-  pressed = false
+  pressed = false,
+  plate = false
 ): HTMLCanvasElement {
-  const id = `${kind} ${paper} ${pressed}`;
+  const id = `${kind} ${paper} ${pressed} ${plate}`;
   const cached = previewCache.get(id);
   if (cached) return cached;
   const [w, h] = SHEETS[kind].paper;
   const [canvas, ctx] = createCanvas(w + 2, h + 2);
-  if (ctx) drawKeyArt(ctx, kind, pressed, normalizeHex6(paper));
+  if (ctx) drawKeyArt(ctx, kind, pressed, normalizeHex6(paper), plate);
   if (previewCache.size > 200) previewCache.clear();
   previewCache.set(id, canvas);
   return canvas;
 }
 
 const urlCache = new WeakMap<HTMLCanvasElement, string>();
+
+function toCachedUrl(canvas: HTMLCanvasElement): string {
+  let url = urlCache.get(canvas);
+  if (!url) {
+    url = canvas.toDataURL('image/png');
+    urlCache.set(canvas, url);
+  }
+  return url;
+}
+
+/** Color liso de la barra de navegación: continúa la guirnalda de arriba. */
+export function getKeyArtNavColor(art: ThemePatternConfig): string {
+  return shadedPaper(art.colors[2]);
+}
+
+/** La guirnalda de la barra de sugerencias, para las vistas previas. */
+export function renderGarlandPreview(art: ThemePatternConfig): HTMLCanvasElement {
+  const id = `guirnalda ${art.colors.join()}`;
+  const cached = previewCache.get(id);
+  if (cached) return cached;
+  const height = GARLAND.bottom - GARLAND.top;
+  const [full, fullCtx] = createCanvas(PATTERN_SIZE, PATTERN_SIZE);
+  const [canvas, ctx] = createCanvas(PATTERN_SIZE, height);
+  if (fullCtx && ctx) {
+    drawPattern(fullCtx, art);
+    ctx.drawImage(full, 0, -GARLAND.top);
+  }
+  previewCache.set(id, canvas);
+  return canvas;
+}
+
+export function getGarlandStyle(config: ThemeConfig): CSSProperties | null {
+  const art = getKeyArt(config.texture);
+  return art
+    ? {
+        backgroundImage: `url(${toCachedUrl(renderGarlandPreview(art))})`,
+        backgroundSize: '100% 100%',
+      }
+    : null;
+}
 
 /**
  * Fondo CSS de una tecla en las vistas previas, o null si el tema usa teclas
@@ -222,15 +284,15 @@ export function getKeyArtStyle(
 ): CSSProperties | null {
   const art = getKeyArt(config.texture);
   if (!art) return null;
-  const canvas = renderKeyArtPreview(kind, keyArtPaper(config, art, kind, row), pressed);
-  let url = urlCache.get(canvas);
-  if (!url) {
-    url = canvas.toDataURL('image/png');
-    urlCache.set(canvas, url);
-  }
+  const canvas = renderKeyArtPreview(
+    kind,
+    keyArtPaper(config, art, kind, row),
+    pressed,
+    kind === 'mod' && row === 4
+  );
   return {
     backgroundColor: 'transparent',
-    backgroundImage: `url(${url})`,
+    backgroundImage: `url(${toCachedUrl(canvas)})`,
     backgroundSize: '100% 100%',
     borderRadius: 0,
     border: 'none',

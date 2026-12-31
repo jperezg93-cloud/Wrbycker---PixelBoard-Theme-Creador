@@ -1,6 +1,6 @@
 import { ThemeConfig } from '../types/theme';
 import { getReadableOnColor, tokenToCssRgba, tokenToHexLabel } from './color';
-import { KeyArtKind, getKeyArt, keyArtPaper, renderKeyArtPreview } from './keyArt';
+import { KeyArtKind, getKeyArt, keyArtPaper, renderGarlandPreview, renderKeyArtPreview } from './keyArt';
 import { getPatternHeader, hasActivePattern, renderBgTextureCanvas } from './texture';
 
 function roundRect(
@@ -239,6 +239,10 @@ export async function generateShowcaseCardBlob(
     ctx.fillRect(phoneX, kbY + barH - 1, phoneW, 1);
   }
 
+  if (keyArt) {
+    ctx.drawImage(renderGarlandPreview(keyArt), phoneX, kbY, phoneW, barH + 10);
+  }
+
   const headerText = patternHeader?.text ?? tokenToCssRgba(c.color_text);
   const headerSec = patternHeader?.text ?? tokenToCssRgba(c.color_text_sec);
   ctx.fillStyle = headerSec;
@@ -280,7 +284,7 @@ export async function generateShowcaseCardBlob(
   ) => {
     if (keyArt) {
       const paper = keyArtPaper(config, keyArt, kind, row);
-      ctx.drawImage(renderKeyArtPreview(kind, paper, pressed), x, y, w, h);
+      ctx.drawImage(renderKeyArtPreview(kind, paper, pressed, kind === 'mod' && row === 4), x, y, w, h);
     } else {
       roundRect(ctx, x, y, w, h, radius);
       ctx.fillStyle = bg;
@@ -367,11 +371,11 @@ export async function generateShowcaseCardBlob(
 
   drawKey(cx, r4Y, symW, keyH, '?123', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'mod', 4, actionR);
   cx += symW + keyGap;
-  drawKey(cx, r4Y, smallW, keyH, ',', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'mod', 4);
+  drawKey(cx, r4Y, smallW, keyH, ',', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'tecla', 4);
   cx += smallW + keyGap;
   drawKey(cx, r4Y, spaceW, keyH, keyArt ? '' : 'Español', tokenToCssRgba(c.color_key_bg), tokenToCssRgba(c.color_text_sec), 'espacio', 4);
   cx += spaceW + keyGap;
-  drawKey(cx, r4Y, smallW, keyH, '.', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'mod', 4);
+  drawKey(cx, r4Y, smallW, keyH, '.', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'tecla', 4);
   cx += smallW + keyGap;
   drawKey(
     cx,
