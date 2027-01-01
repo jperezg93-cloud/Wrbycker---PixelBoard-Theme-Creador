@@ -1,5 +1,7 @@
 import { ThemePatternConfig, ThemePatternId } from '../types/theme';
 import { hexToRgb, normalizeHex6 } from './color';
+import { CRAFT_IDS, CraftId, craftInkCount, drawCraftBackdrop } from './craftKey';
+import { isMechColorCount } from './mechKey';
 
 /**
  * Dibujos mates de los temas Exclusivos. Se pintan sobre un lienzo lógico de
@@ -1006,7 +1008,22 @@ const papelpicado: Draw = (ctx, W, H, c) => {
   ctx.fill();
 };
 
-const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {
+/** Los dibujos llevan un número fijo de colores; `mecanico` admite una luz o varias. */
+type InkCount = number | ((count: number) => boolean);
+
+interface PatternSpec {
+  draw: Draw;
+  inks: InkCount;
+}
+
+const CRAFTS = Object.fromEntries(
+  CRAFT_IDS.map((id): [CraftId, PatternSpec] => [
+    id,
+    { draw: (ctx, _w, _h, colors) => drawCraftBackdrop(id, ctx, colors), inks: craftInkCount(id) },
+  ])
+) as Record<CraftId, PatternSpec>;
+
+const PATTERNS: Record<ThemePatternId, PatternSpec> = {
   tinta: { draw: tinta, inks: 4 },
   esquirlas: { draw: esquirlas, inks: 5 },
   plancton: { draw: plancton, inks: 3 },
@@ -1028,6 +1045,9 @@ const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {
   formas: { draw: formas, inks: 4 },
   abanicos: { draw: abanicos, inks: 4 },
   papelpicado: { draw: papelpicado, inks: 3 },
+  ...CRAFTS,
+  // Su fondo depende también de los colores del tema: lo pinta texture.ts.
+  mecanico: { draw: () => {}, inks: isMechColorCount },
 };
 
 export const PATTERN_SIZE = 1080;
@@ -1036,12 +1056,13 @@ export const PATTERN_SIZE = 1080;
 export function isKnownPattern(
   pattern: ThemePatternConfig | undefined
 ): pattern is ThemePatternConfig {
+  if (!pattern || !Object.hasOwn(PATTERNS, pattern.id) || !Array.isArray(pattern.colors)) {
+    return false;
+  }
+  const { inks } = PATTERNS[pattern.id];
+  const count = pattern.colors.length;
   return (
-    pattern !== undefined &&
-    pattern !== null &&
-    Object.hasOwn(PATTERNS, pattern.id) &&
-    Array.isArray(pattern.colors) &&
-    pattern.colors.length === PATTERNS[pattern.id].inks &&
+    (typeof inks === 'number' ? count === inks : inks(count)) &&
     pattern.colors.every((color) => typeof color === 'string')
   );
 }

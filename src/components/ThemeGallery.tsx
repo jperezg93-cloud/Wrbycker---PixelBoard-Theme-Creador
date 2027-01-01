@@ -10,12 +10,13 @@ type GalleryFilter = PresetCategory | 'Oscuros' | 'Claros';
 
 const FILTERS: GalleryFilter[] = [
   'Todos',
+  'Mecánicos',
   'Exclusivos',
   'Premium',
   'Oscuros',
   'Claros',
   ...PRESET_CATEGORIES.filter(
-    (c) => c !== 'Todos' && c !== 'Exclusivos' && c !== 'Premium'
+    (c) => c !== 'Todos' && c !== 'Mecánicos' && c !== 'Exclusivos' && c !== 'Premium'
   ),
 ];
 
@@ -156,7 +157,9 @@ export const ThemeGallery: React.FC<ThemeGalleryProps> = ({
                 <MiniKeyboardThumb preset={preset} />
                 <span
                   className={`flex w-full items-start justify-between gap-x-1.5 px-0.5 ${
-                    preset.category === 'Exclusivos' ? 'flex-wrap' : ''
+                    preset.category === 'Exclusivos' || preset.category === 'Mecánicos'
+                      ? 'flex-wrap'
+                      : ''
                   }`}
                 >
                   <span
@@ -165,7 +168,7 @@ export const ThemeGallery: React.FC<ThemeGalleryProps> = ({
                   >
                     {preset.name}
                   </span>
-                  {filter !== 'Exclusivos' && getPresetBadge(preset) && (
+                  {filter !== 'Exclusivos' && filter !== 'Mecánicos' && getPresetBadge(preset) && (
                     <span
                       translate="no"
                       className="notranslate shrink-0 text-[11px] font-semibold leading-[18px] text-[#75EBCB]"

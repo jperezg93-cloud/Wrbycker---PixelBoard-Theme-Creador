@@ -27,6 +27,7 @@ import {
 import {
   getGarlandStyle,
   getKeyArt,
+  getKeyArtBackdrop,
   getKeyArtNavColor,
   getKeyArtStyle,
 } from '../utils/keyArt';
@@ -146,7 +147,7 @@ export const CompactKeyboardPreview: React.FC<{
               : colors.baseBg,
             backgroundImage: showTexture
               ? `url(${texturePreviewUrl})`
-              : undefined,
+              : getKeyArtBackdrop(config) ?? undefined,
             ...getTextureCssPlacement(config.texture),
           }}
         >
@@ -702,7 +703,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                   : colors.baseBg,
                 backgroundImage: showTexture
                   ? `url(${texturePreviewUrl})`
-                  : undefined,
+                  : getKeyArtBackdrop(config) ?? undefined,
                 ...getTextureCssPlacement(config.texture),
               }}
             >
@@ -1188,7 +1189,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
-                        ...getKeyArtStyle(config, 'tecla', 4),
+                        ...getKeyArtStyle(config, 'coma', 4),
                       }}
                     >
                       ,
@@ -1241,7 +1242,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
                         color: colors.text,
                         borderRadius: keyRadius,
                         border: `${borderPx} solid ${colors.border}`,
-                        ...getKeyArtStyle(config, 'tecla', 4),
+                        ...getKeyArtStyle(config, 'coma', 4),
                       }}
                     >
                       .
@@ -1270,7 +1271,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
               <div
                 className="flex items-center justify-between px-6 pb-2.5 pt-1"
                 style={
-                  keyArt ? { backgroundColor: getKeyArtNavColor(keyArt) } : undefined
+                  keyArt ? { backgroundColor: getKeyArtNavColor(config) } : undefined
                 }
               >
                 <span style={{ color: colors.textSec }}>

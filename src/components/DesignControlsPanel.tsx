@@ -16,6 +16,7 @@ import {
   ThemeConfig,
 } from '../types/theme';
 import { tokenToCssRgba } from '../utils/color';
+import { mechColorLabels } from '../utils/mechKey';
 import { PATTERN_SIZE, isKnownPattern } from '../utils/patterns';
 import { COLOR_FIELDS_META, getCornerRadiusDp } from '../utils/rboard';
 import { ColorControlRow } from './ColorControlRow';
@@ -161,6 +162,8 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
   const pattern = isKnownPattern(config.texture.pattern)
     ? config.texture.pattern
     : null;
+  const patternLabels =
+    pattern?.id === 'mecanico' ? mechColorLabels(pattern.colors.length) : null;
   const showBackground =
     sectionFilter === 'all' || sectionFilter === 'background';
 
@@ -635,7 +638,10 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                   <img
                     src={texturePreviewUrl}
                     alt="Vista previa de bg_texture.png"
-                    className={`h-full w-full object-cover ${pattern ? 'object-bottom' : ''}`}
+                    className={`h-full w-full object-cover ${
+                      // En los mecánicos solo hay dibujo en la barra de sugerencias.
+                      patternLabels ? 'object-[50%_27%]' : pattern ? 'object-bottom' : ''
+                    }`}
                   />
                   <span
                     translate="no"
@@ -655,27 +661,39 @@ export const DesignControlsPanel: React.FC<DesignControlsPanelProps> = ({
                     </legend>
                     <div className="mt-1.5 flex flex-wrap gap-2">
                       {pattern.colors.map((color, index) => (
-                        <input
-                          key={index}
-                          type="color"
-                          value={color}
-                          onChange={(e) =>
-                            onUpdateTexture({
-                              pattern: {
-                                ...pattern,
-                                colors: pattern.colors.map((prev, i) =>
-                                  i === index
-                                    ? e.target.value.toUpperCase()
-                                    : prev
-                                ),
-                              },
-                            })
-                          }
-                          className="h-11 w-11 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer"
-                          aria-label={`Color ${index + 1} del dibujo`}
-                        />
+                        <label key={index} className={patternLabels ? 'w-[68px]' : ''}>
+                          <input
+                            type="color"
+                            value={color}
+                            onChange={(e) =>
+                              onUpdateTexture({
+                                pattern: {
+                                  ...pattern,
+                                  colors: pattern.colors.map((prev, i) =>
+                                    i === index
+                                      ? e.target.value.toUpperCase()
+                                      : prev
+                                  ),
+                                },
+                              })
+                            }
+                            className="h-11 w-11 rounded-lg border border-[#1E2538] bg-transparent cursor-pointer"
+                            aria-label={patternLabels?.[index] ?? `Color ${index + 1} del dibujo`}
+                          />
+                          {patternLabels && (
+                            <span className="mt-1 block text-[11px] leading-tight text-slate-400">
+                              {patternLabels[index]}
+                            </span>
+                          )}
+                        </label>
                       ))}
                     </div>
+                    {patternLabels && (
+                      <p className="mt-2 text-xs text-slate-400">
+                        Las letras, Shift, Enter, la barra y la carcasa se cambian en los
+                        colores del tema.
+                      </p>
+                    )}
                   </fieldset>
                 ) : (
                   <>
