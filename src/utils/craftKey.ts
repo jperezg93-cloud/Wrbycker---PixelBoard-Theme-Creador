@@ -672,11 +672,13 @@ const maicito: Craft = {
       }
       if (pressed) {
         popcorn(ctx, w, 104, outline);
-        face(ctx, -35, 12, 'susto', outline, cheek);
       } else {
         corn(ctx, kernel(w, 105), w, 105, kind === 'mod' ? p.mod : p.key, outline);
-        face(ctx, -36, 12, kind === 'mod' ? 'dormido' : 'feliz', outline, cheek);
       }
+      // En las letras los ojos van separados: en medio cae la virgulilla de la Ñ.
+      const mood = pressed ? 'susto' : kind === 'mod' ? 'dormido' : 'feliz';
+      if (kind === 'mod') face(ctx, -36, 12, mood, outline, cheek);
+      else face(ctx, -38, 23, mood, outline, cheek, 0.9);
       return;
     }
     if (kind === 'enter') {
@@ -801,17 +803,22 @@ function getPaint(c: ThemeColors, art: ThemePatternConfig): Paint {
   };
 }
 
-/** Imagen exportada de una tecla. */
+/**
+ * Imagen exportada de una tecla. Gboard pinta otra tecla debajo de Enter, así que Enter
+ * lleva su trozo de `backdrop` y queda opaca; siempre cae en el mismo sitio.
+ */
 export function renderCraftKey(
   colors: ThemeColors,
   art: ThemePatternConfig,
   kind: Kind,
-  pressed: boolean
+  pressed: boolean,
+  backdrop?: HTMLCanvasElement
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = IMAGES[kind];
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    if (backdrop && kind === 'enter') ctx.drawImage(backdrop, -897, -938);
     ctx.translate(canvas.width / 2, canvas.height / 2);
     CRAFTS[art.id as CraftId].key(ctx, kind, pressed, getPaint(colors, art));
   }
