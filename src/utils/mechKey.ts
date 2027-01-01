@@ -116,6 +116,10 @@ function boxDistance(x: number, y: number, [x0, y0, x1, y1]: Box, r: number): nu
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
 }
 
+/** Luz que entra por los lados de la cara: fuerza en la orilla y px en los que se apaga. */
+const SIDE_GLOW = 0.46;
+const SIDE_REACH = 18;
+
 /** Cuánto baja la tecla al pulsarla. */
 const PRESS = 3;
 
@@ -149,11 +153,13 @@ interface Cap {
   lip?: number;
   pressed?: boolean;
   /**
-   * Tecla escalonada: media anchura de la cara central. Shift, borrar, ?123, coma y
-   * punto comparten imagen y Gboard la recorta a 102 px en las dos últimas; con el
-   * escalón, lo que queda ahí sigue siendo una tecla con sus costados.
+   * Cara que recoge luz desde los lados. Shift, borrar, ?123, coma y punto comparten
+   * imagen, y Gboard la recorta a 102 px en las dos últimas: ahí no caben los costados
+   * con su filo de luz, porque esos mismos px caen en mitad de las teclas anchas. El
+   * resplandor es continuo: en las anchas no dibuja ninguna placa y en la coma y el
+   * punto deja luz en las dos orillas. Es la fuerza, de 0 a 1.
    */
-  step?: number;
+  sideGlow?: number;
   light: Light;
   /** Cuánto tiñe la luz el canto, y si también alcanza la cara. */
   tint: number;
@@ -162,7 +168,7 @@ interface Cap {
 
 /** Devuelve una función que pinta el plástico en (x, y) y entrega la distancia al borde. */
 function capShader(cap: Cap): (x: number, y: number, out: Rgb) => number {
-  const { color, sides = 8, step = 0, light, tint, tintFace } = cap;
+  const { color, sides = 8, sideGlow, light, tint, tintFace } = cap;
   let { top = 4, lip = 15 } = cap;
   const [x0, yTop, x1, y1] = cap.body;
   let y0 = yTop;
@@ -175,16 +181,13 @@ function capShader(cap: Cap): (x: number, y: number, out: Rgb) => number {
   const face: Box = [x0 + sides, y0 + top, x1 - sides, y1 - lip];
   const [fx0, fy0, fx1, fy1] = face;
   const cx = (x0 + x1) / 2;
-  const raised: Box = [cx - step, fy0, cx + step, fy1];
   const [cr, cg, cb] = toRgb(color);
   const clear = (0.2126 * cr + 0.7152 * cg + 0.0722 * cb) / 255;
   const ramp = plasticRamp(color);
   const at = (k: number) => clamp(Math.round((k - RAMP_LOW) * 100), 0, RAMP_STEPS - 1) * 3;
   const side = 0.52 + 0.12 * clear;
-  const wing = 0.72 + 0.13 * clear;
   const curve = x1 - x0 < 200 ? 0.035 : 0.014;
   const edge = 0.1 + 0.12 * (1 - clear) + 0.18 * clear;
-  const stepEdge = 0.1 + 0.14 * (1 - clear) + 0.16 * clear;
   const rim = 0.13 + 0.1 * clear;
 
   return (x, y, out) => {
@@ -208,31 +211,20 @@ function capShader(cap: Cap): (x: number, y: number, out: Rgb) => number {
     if (cap.pressed) shade *= 0.93;
     const center = at(shade);
 
-    let up = 1;
-    let low2 = center;
-    let stepLight = 0;
-    if (step) {
-      const e = boxDistance(x, y, raised, 11);
-      up = smooth(-e, -1, 1) * inFace;
-      low2 = at(shade * wing * (1 - 0.28 * Math.exp(-Math.max(e, 0) / 3)));
-      if (Math.abs(x - cx) < step + 2) {
-        stepLight = gauss(e, 0.9) * (1 - smooth(t, 0.2, 1)) * stepEdge;
-      }
-    }
-
     const shine = gauss(f, 0.9) * (1 - smooth(t, 0, 0.55)) * edge;
     const foot = 1 - gauss(f - 1.2, 1.5) * smooth(t, 0.75, 1) * 0.16;
     const crest = gauss(d + 0.8, 0.8) * (1 - smooth(v, 0, 0.12)) * 0.16;
     // Doble borde: filete de la placa y surco entre la placa y la cara.
     const fillet = gauss(d + 1.1, 0.75) * rim * (1 - 0.55 * v);
     const groove = 1 - gauss(f - 1.5, 1.1) * 0.13;
-    const glow = Math.exp(-Math.max(-d, 0) / 3.2) * tint * (tintFace ? 1 : 1 - inFace);
+    const rimGlow = Math.exp(-Math.max(-d, 0) / 3.2) * tint * (tintFace ? 1 : 1 - inFace);
+    const reach = (x1 - x0) / 2 - Math.abs(x - cx);
+    const glow = sideGlow
+      ? Math.max(rimGlow, sideGlow * Math.exp(-Math.max(reach, 0) / SIDE_REACH) * inFace)
+      : rimGlow;
     const L = light(x, y);
     for (let k = 0; k < 3; k++) {
-      let c =
-        ramp[skin + k] * (1 - inFace) +
-        (ramp[low2 + k] * (1 - up) + ramp[center + k] * up) * inFace;
-      c += (255 - c) * stepLight;
+      let c = ramp[skin + k] * (1 - inFace) + ramp[center + k] * inFace;
       c += (255 - c) * shine;
       c *= foot;
       c += (255 - c) * crest;
@@ -294,7 +286,7 @@ interface Piece {
   body: Box;
   sides?: number;
   lip?: number;
-  step?: number;
+  sideGlow?: boolean;
 }
 
 /**
@@ -303,9 +295,9 @@ interface Piece {
  */
 const PIECES: Record<MechKeyKind, Piece> = {
   tecla: { image: [102, 176], body: [3, 29, 99, 147] },
-  mod: { image: [153, 176], body: [3.5, 29, 149.5, 147], lip: 12, step: 45 },
+  mod: { image: [153, 176], body: [3.5, 29, 149.5, 147], lip: 12, sideGlow: true },
   // Solo para la vista previa: lo que Gboard deja ver de `mod` en la coma y el punto.
-  coma: { image: [102, 176], body: [-22, 29, 124, 147], lip: 12, step: 45 },
+  coma: { image: [102, 176], body: [-22, 29, 124, 147], lip: 12, sideGlow: true },
   espacio: { image: [408, 142], body: [3, 12, 405, 130], sides: 9 },
   enter: { image: [153, 133], body: [3, 12, 150, 130] },
 };
@@ -316,6 +308,23 @@ function pieceColor(p: MechPalette, kind: MechKeyKind, pressed: boolean): string
   return p.mod;
 }
 
+/** La fuerza del resplandor, rebajada si el rótulo ?123 dejara de leerse encima. */
+function sideGlowFor(p: MechPalette): number {
+  const ink = hexToRgb(p.tinta);
+  const key = toRgb(p.mod);
+  const light = toRgb(p.luces.length === 1 ? p.luces[0] : p.luces[2]);
+  // El rótulo llega a unos 24 px del costado.
+  const at = Math.exp(-24 / SIDE_REACH);
+  const ratio = (s: number) => {
+    const [r, g, b] = key.map((v, i) => v + (light[i] - v) * s * at);
+    return getContrastRatio(ink, { r, g, b });
+  };
+  const need = Math.min(ratio(0) * 0.9, 4.5);
+  let glow = SIDE_GLOW;
+  while (glow > 0.01 && ratio(glow) < need) glow *= 0.8;
+  return glow;
+}
+
 /** Pinta una pieza. `crop` recorta la imagen (x0, y0, x1, y1) para la vista previa. */
 function renderPiece(
   p: MechPalette,
@@ -324,7 +333,7 @@ function renderPiece(
   samples: number,
   crop?: Box
 ): HTMLCanvasElement {
-  const { image, body, sides, lip, step } = PIECES[kind];
+  const { image, body, sides, lip, sideGlow } = PIECES[kind];
   const [ox, oy, ex, ey] = crop ?? [0, 0, ...image];
   const w = ex - ox;
   const h = ey - oy;
@@ -334,7 +343,7 @@ function renderPiece(
     color: pieceColor(p, kind, pressed),
     sides,
     lip,
-    step,
+    sideGlow: sideGlow ? sideGlowFor(p) : 0,
     pressed,
     light,
     tint: 0.55,

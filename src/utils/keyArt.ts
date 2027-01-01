@@ -263,7 +263,7 @@ export function renderKeyArtPreview(
           ? mech[kind]
           : mech.mod;
     return cachedPreview(
-      `mecanico ${kind} ${pressed} ${color} ${mech.huecos} ${mech.luces.join()}`,
+      `mecanico ${kind} ${pressed} ${color} ${mech.tinta} ${mech.huecos} ${mech.luces.join()}`,
       () => renderMechKeyPreview(mech, kind, pressed)
     );
   }
