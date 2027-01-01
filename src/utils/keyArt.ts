@@ -224,7 +224,7 @@ export function renderKeyArtFiles(
     return KEY_ART_KINDS.flatMap((kind) =>
       [false, true].map((pressed) => ({
         name: keyArtFileName(kind, pressed),
-        canvas: renderCraftKey(config.colors, art, kind, pressed),
+        canvas: renderCraftKey(config.colors, art, kind, pressed, renderBackdrop(art)),
       }))
     );
   }
@@ -445,6 +445,13 @@ export function keyArtCss(config: ThemeConfig): string[] {
     '.keytop.for-candidates-expansion-key',
     '.keytop.for-numpad-big-panel-holder',
   ];
+  // Enter va dentro de otra .keytop, más alta, que enseñaría la imagen de las letras.
+  const holder = !isCraft(config.texture.pattern!.id) ? [] : [
+    '.keytop.pill-shaped,',
+    '.keytop.pill-shaped:pressed {',
+    '  background_image_ref: "";',
+    '}',
+  ];
   return [
     '/* begin of key artwork */',
     ...KEY_ART_KINDS.flatMap((kind) => [
@@ -453,6 +460,7 @@ export function keyArtCss(config: ThemeConfig): string[] {
         selectors[kind].map((s) => `${s}:pressed`),
         keyArtFileName(kind, true)
       ),
+      ...(kind === 'tecla' ? holder : []),
     ]),
     `${[...others, ...others.slice(0, 3).map((s) => `${s}:pressed`)].join(',\n')} {`,
     '  background_image_ref: "";',
