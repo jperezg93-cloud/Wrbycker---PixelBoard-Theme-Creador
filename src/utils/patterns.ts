@@ -925,9 +925,10 @@ export const GARLAND = { top: 308, bottom: 433 };
 const papelpicado: Draw = (ctx, W, H, c) => {
   const L = 33;
   const R = 1047;
-  // En ?123 las filas caen a otra altura: el 557 y el 800 van al límite de su
-  // margen para que 1-0 y * " ' casi no tomen color de la fila vecina.
-  const rows = [437, 557, 684, 800, 939, 1067];
+  // En ?123 las filas caen a otra altura. Con hojas de 100 px de alto, 567 y 796
+  // separan colores sin cortar ninguna tecla ni ahí ni en letras; solo @ # $ cae
+  // entre dos franjas y sale a dos colores.
+  const rows = [437, 567.5, 684, 796, 939, 1067];
   const black = '#000000';
   const box = (color: string, x: number, y: number, w: number, h: number) => {
     ctx.fillStyle = color;
@@ -972,11 +973,11 @@ const papelpicado: Draw = (ctx, W, H, c) => {
   ctx.fillStyle = black;
   ctx.fill(holes);
 
-  // De abajo hacia arriba: cada hoja cae sobre la siguiente. El cambio va ondulado
-  // donde en ?123 parte teclas; el de 800 va recto, al ras de * " '.
+  // De abajo hacia arriba: cada hoja cae sobre la siguiente. El cambio que parte la
+  // fila @ # $ va ondulado, como una hoja encimada.
   for (let i = rows.length - 2; i >= 0; i--) {
     box(c[i % c.length], L, rows[i], R - L, rows[i + 1] - rows[i]);
-    if (i < 2) bumps(L, R, rows[i + 1], 88, 4);
+    if (i === 1) bumps(L, R, rows[i + 1], 88, 4);
   }
   // Gboard enseña este fondo completo detrás de su menú de accesos, así que va como
   // papel calado. Los huecos caen donde la plantilla siempre tapa: entre columnas.
@@ -989,17 +990,20 @@ const papelpicado: Draw = (ctx, W, H, c) => {
       }
     }
   };
-  column([132, 233, 335, 437, 539, 641, 743, 845, 947], 454, 496);
-  column([132, 233, 335, 437, 539, 641, 743, 845, 947], 600, 642);
-  column([132, 233, 335, 437, 539, 641, 743, 845, 947], 722, 764);
-  column([182, 284, 386, 488, 590, 692, 794, 896], 849, 891);
-  column([182, 284, 386, 794, 896], 988, 1030);
+  const letters = [132, 233, 335, 437, 539, 641, 743, 845, 947];
+  for (const y of [481, 604, 714]) column(letters, y, y + 42);
+  column([182, 284, 386, 488, 590, 692, 794, 896], 846, 888);
+  column([182, 284, 386, 794, 896], 982, 1024);
   ctx.fillStyle = black;
   ctx.fill(slits);
 
   // Gboard toma de este punto el color de las esquinas detrás de la app y de los
   // botones redondos. En letras queda tapado por el margen entre dos filas.
-  box(garlandPaper(c), 558, 558, 9, 6);
+  // En ?123 queda detrás del hueco redondo de abajo a la izquierda del 6.
+  ctx.fillStyle = garlandPaper(c);
+  ctx.beginPath();
+  ctx.ellipse(562.5, 561.5, 4.5, 3.5, 0, 0, TAU);
+  ctx.fill();
 };
 
 const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {

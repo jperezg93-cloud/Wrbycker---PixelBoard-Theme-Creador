@@ -40,14 +40,14 @@ interface Sheet {
  * lado, y el recorte de la coma y el punto cae en el hueco entre hoja y listón.
  */
 const SHEETS: Record<KeyArtKind, Sheet> = {
-  tecla: { image: [102, 216], paper: [92, 108] },
-  mod: { image: [153, 140], paper: [124, 108] },
-  espacio: { image: [408, 216], paper: [396, 108] },
-  enter: { image: [153, 133], paper: [142, 110] },
+  tecla: { image: [102, 216], paper: [92, 100] },
+  mod: { image: [153, 150], paper: [131, 101] },
+  espacio: { image: [408, 216], paper: [396, 100] },
+  enter: { image: [153, 133], paper: [142, 102] },
 };
 
-/** Ancho de la hoja central de `mod`, igual al de una tecla de letras. */
-const MOD_SHEET = 92;
+/** Hoja central de `mod`: en la coma y el punto queda del ancho de una letra. */
+const MOD_SHEET = 98;
 /** Listones de `mod`: ancho y número de ondas. */
 const RIBBON = 11;
 const RIBBON_BEADS = 9;
@@ -90,11 +90,11 @@ function cutouts(kind: KeyArtKind, w: number, h: number): Path2D {
   const R = w / 2;
   const B = h / 2;
   if (kind === 'tecla' || kind === 'mod') {
-    const r = MOD_SHEET / 2;
-    mirror(r - 13.5, B - 14, (x, y) => cut.diamond(path, x, y, 6.5, 7.5));
-    mirror(r - 26, B - 9, (x, y) => cut.hole(path, x, y, 2.8));
-    mirror(r - 8.5, B - 28, (x, y) => cut.hole(path, x, y, 2.8));
-    mirror(0, B - 9.5, (x, y) => cut.diamond(path, x, y, 8, 4));
+    const r = (kind === 'mod' ? MOD_SHEET : w) / 2;
+    mirror(r - 9.5, B - 15.5, (x, y) => cut.diamond(path, x, y, 5.5, 7));
+    mirror(r - 18, B - 6.5, (x, y) => cut.hole(path, x, y, 3.8));
+    mirror(r - 7.5, B - 29, (x, y) => cut.hole(path, x, y, 2.8));
+    mirror(0, B - 8.5, (x, y) => cut.diamond(path, x, y, 8, 3.8));
     if (kind === 'tecla') mirror(r - 7.5, 0, (x, y) => cut.diamond(path, x, y, 3.2, 8));
     else {
       const step = h / RIBBON_BEADS;
@@ -156,7 +156,7 @@ function drawKeyArt(
     ctx.save();
     ctx.clip(scallopedSheet(0, 0, MOD_SHEET, h));
     ctx.fillStyle = `rgba(0, 0, 0, ${shade})`;
-    ctx.fill(centerPanel(0, 0, 50, 41.5, 3));
+    ctx.fill(centerPanel(0, 0, 53, 44.5, 3.2));
     ctx.restore();
   } else if (pressed) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
