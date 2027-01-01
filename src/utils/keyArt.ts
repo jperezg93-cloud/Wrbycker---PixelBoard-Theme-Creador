@@ -4,6 +4,7 @@ import { normalizeHex6 } from './color';
 import { craftNavColor, isCraft, renderCraftKey, renderCraftPreview } from './craftKey';
 import {
   MechKeyKind,
+  SCROLL_HOLDER_CSS,
   getMechPalette,
   mechGlow,
   mechKeyCss,
@@ -293,8 +294,8 @@ export function renderKeyArtPreview(
       .map((token) => token.hex)
       .concat(art.colors)
       .join();
-    return cachedPreview(`${art.id} ${kind} ${row} ${pressed} ${colors}`, () =>
-      renderCraftPreview(config.colors, art, kind, row, pressed, () => renderBackdrop(art))
+    return cachedPreview(`${art.id} ${kind} ${pressed} ${colors}`, () =>
+      renderCraftPreview(config.colors, art, kind, pressed)
     );
   }
   // La coma y el punto enseñan la hoja central, igual a una tecla de letras.
@@ -455,13 +456,6 @@ export function keyArtCss(config: ThemeConfig): string[] {
     '  background_image_ref: "";',
     '}',
   ];
-  // La columna + - * / del teclado numérico va dentro de otra .keytop.dark.
-  const scrollHolder = ['.keytop', '.keytop.dark'].flatMap((key) =>
-    ['.for-scrollable-key-holder', '.for-scrollable-key-holder.for-numpad'].flatMap((holder) => [
-      `${key}${holder}`,
-      `${key}${holder}:pressed`,
-    ])
-  );
   return [
     '/* begin of key artwork */',
     ...KEY_ART_KINDS.flatMap((kind) => [
@@ -469,9 +463,10 @@ export function keyArtCss(config: ThemeConfig): string[] {
       ...rule(kind, true),
       ...(kind === 'tecla' ? enterHolder : []),
     ]),
-    `${[...others, ...others.slice(0, 3).map((s) => `${s}:pressed`), ...scrollHolder].join(',\n')} {`,
+    `${[...others, ...others.slice(0, 3).map((s) => `${s}:pressed`)].join(',\n')} {`,
     '  background_image_ref: "";',
     '}',
+    ...SCROLL_HOLDER_CSS,
     '/* end of key artwork */',
   ];
 }

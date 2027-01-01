@@ -364,7 +364,7 @@ const chaquira: Craft = {
 };
 
 // === Alebrijes ==============================================================
-// Criaturas de colores: la tecla es una máscara con orejas y el pelaje es el fondo.
+// Criaturas de colores: cada tecla es una cabeza con orejas y pelaje de franjas.
 
 /** Cabeza con dos orejas; `w` es el ancho. */
 function creature(w: number): Path2D {
@@ -399,21 +399,66 @@ function serpent(): Path2D {
   return path;
 }
 
+/** Pelaje de franjas onduladas, centrado en (0, 0); cubre 1080x1080. */
+function coat(ctx: Ctx, inks: string[]): void {
+  const cream = inks[6];
+  ctx.save();
+  ctx.rotate(-0.42);
+  const step = 66;
+  const wave = (k: number, x: number) => k * step + 15 * Math.sin(x / 74 + k * 1.7);
+  for (let k = -14; k < 14; k++) {
+    const color = inks[(k + 42) % 6];
+    const mark = inks[(k + 42 + 2) % 6];
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let x = -820; x <= 820; x += 12) ctx.lineTo(x, wave(k, x));
+    for (let x = 820; x >= -820; x -= 12) ctx.lineTo(x, wave(k + 1, x) + 1);
+    ctx.fill();
+    const type = (k + 42) % 4;
+    for (let x = -810, i = 0; x <= 810; x += 27, i++) {
+      const y = (wave(k, x) + wave(k + 1, x)) / 2;
+      if (type === 0) {
+        dot(ctx, x, y, 8.5, mark);
+        dot(ctx, x, y, 3.6, cream);
+      } else if (type === 1) {
+        ctx.strokeStyle = mark;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(x - 7, y - 13);
+        ctx.lineTo(x + 5, y);
+        ctx.lineTo(x - 7, y + 13);
+        ctx.stroke();
+      } else if (type === 2) {
+        dot(ctx, x, y - 9, 4, mark);
+        dot(ctx, x + 13, y + 9, 4, mark);
+      } else {
+        dot(ctx, x, y, 5, mark, 14);
+        dot(ctx, x + 13, y, 2.4, cream);
+      }
+    }
+  }
+  for (let k = -14; k <= 14; k++) {
+    for (let x = -810; x <= 810; x += 12) dot(ctx, x, wave(k, x), 2.7, cream);
+  }
+  ctx.restore();
+}
+
+/** Rellena `path` con pelaje a escala `k`, centrado en el punto (x, y) del dibujo. */
+function fur(ctx: Ctx, path: Path2D, inks: string[], k: number, x: number, y: number): void {
+  ctx.save();
+  ctx.clip(path);
+  ctx.scale(k, k);
+  ctx.translate(-x, -y);
+  coat(ctx, inks);
+  ctx.restore();
+}
+
 const alebrije: Craft = {
   inks: 8,
   nav: (inks) => darker(inks[4], 0.62),
   key(ctx, kind, pressed, p) {
     const cream = p.inks[6];
-    const { width, height } = ctx.canvas;
     const body = kind === 'espacio' ? serpent() : creature(kind === 'mod' ? 97 : kind === 'enter' ? 142 : 93);
-    ctx.fillStyle = p.base;
-    ctx.fillRect(-width / 2 - 1, -height / 2 - 1, width + 2, height + 2);
-    const open = (path: Path2D) => {
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = '#000000';
-      ctx.fill(path);
-      ctx.globalCompositeOperation = 'source-over';
-    };
     if (kind === 'enter') {
       const fill = pressed ? darker(p.enter, 0.2) : p.enter;
       ctx.fillStyle = fill;
@@ -427,8 +472,8 @@ const alebrije: Craft = {
       ctx.restore();
       return;
     }
-    open(body);
     if (kind === 'espacio') {
+      fur(ctx, body, p.inks, 1, 50, 468);
       ctx.save();
       ctx.clip(body);
       ctx.strokeStyle = alpha(p.base, 0.85);
@@ -459,6 +504,7 @@ const alebrije: Craft = {
       }
       return;
     }
+    fur(ctx, body, p.inks, 0.5, 60, 40);
     const fill = pressed ? p.pressed : kind === 'mod' ? p.mod : p.key;
     ctx.save();
     ctx.clip(body);
@@ -485,7 +531,7 @@ const alebrije: Craft = {
           const y = -31 + i * 21;
           const feather = new Path2D();
           feather.ellipse(s * 60, y, 5.6, 12, s * 0.16, 0, TAU);
-          open(feather);
+          fur(ctx, feather, p.inks, 0.5, 60, 40);
           dot(ctx, s * 60, y + 3, 1.8, cream);
         }
       }
@@ -493,53 +539,13 @@ const alebrije: Craft = {
   },
   backdrop(ctx, inks) {
     const cream = inks[6];
-    const ground = inks[7];
-    const coat = () => {
-      ctx.save();
-      ctx.translate(540, 540);
-      ctx.rotate(-0.42);
-      const step = 66;
-      const wave = (k: number, x: number) => k * step + 15 * Math.sin(x / 74 + k * 1.7);
-      for (let k = -14; k < 14; k++) {
-        const fur = inks[(k + 42) % 6];
-        const mark = inks[(k + 42 + 2) % 6];
-        ctx.fillStyle = fur;
-        ctx.beginPath();
-        for (let x = -820; x <= 820; x += 12) ctx.lineTo(x, wave(k, x));
-        for (let x = 820; x >= -820; x -= 12) ctx.lineTo(x, wave(k + 1, x) + 1);
-        ctx.fill();
-        const type = (k + 42) % 4;
-        for (let x = -810, i = 0; x <= 810; x += 27, i++) {
-          const y = (wave(k, x) + wave(k + 1, x)) / 2;
-          if (type === 0) {
-            dot(ctx, x, y, 8.5, mark);
-            dot(ctx, x, y, 3.6, cream);
-          } else if (type === 1) {
-            ctx.strokeStyle = mark;
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.moveTo(x - 7, y - 13);
-            ctx.lineTo(x + 5, y);
-            ctx.lineTo(x - 7, y + 13);
-            ctx.stroke();
-          } else if (type === 2) {
-            dot(ctx, x, y - 9, 4, mark);
-            dot(ctx, x + 13, y + 9, 4, mark);
-          } else {
-            dot(ctx, x, y, 5, mark, 14);
-            dot(ctx, x + 13, y, 2.4, cream);
-          }
-        }
-      }
-      for (let k = -14; k <= 14; k++) {
-        for (let x = -810; x <= 810; x += 12) dot(ctx, x, wave(k, x), 2.7, cream);
-      }
-      ctx.restore();
-    };
-    coat();
+    ctx.save();
+    ctx.translate(540, 540);
+    coat(ctx, inks);
+    ctx.restore();
     const night = darker(inks[4], 0.62);
     ctx.fillStyle = alpha(night, 0.72);
-    ctx.fillRect(0, 300, 1080, 133);
+    ctx.fillRect(0, 300, 1080, 131);
     ctx.fillStyle = night;
     ctx.fillRect(0, 0, 1080, 316);
     for (let i = 0; i < 40; i++) dot(ctx, 13.5 + i * 27, 319, 4.5, inks[i % 6]);
@@ -555,12 +561,9 @@ const alebrije: Craft = {
       ctx.fill();
       dot(ctx, x + 18, 410, 2.6, cream);
     }
-    // Orilla lisa alrededor de las teclas: solo ahí se vería el pelaje suelto.
-    ctx.fillStyle = ground;
-    ctx.fillRect(0, 431, 1080, 11);
-    ctx.fillRect(0, 433, 33, 647);
-    ctx.fillRect(1048, 433, 32, 647);
-    ctx.fillRect(0, 1069, 1080, 11);
+    // El resto va casi apagado: los emojis y los menús se leen encima.
+    ctx.fillStyle = alpha(inks[7], 0.86);
+    ctx.fillRect(0, 431, 1080, 649);
     // Gboard toma de aquí el color de las esquinas y de los botones redondos.
     ctx.fillStyle = night;
     ctx.fillRect(558, 559, 9, 6);
@@ -757,6 +760,10 @@ const maicito: Craft = {
     for (let i = 0; i <= 10; i += 2) {
       const x = i * 108;
       const vein = darker(leafColor, 0.35);
+      ctx.save();
+      // Entre elotes y granos queda libre la línea del título en el panel de emojis.
+      ctx.translate(x * 0.16, 312 - 318 * 0.84);
+      ctx.scale(0.84, 0.84);
       for (const s of [-1, 1]) leaf(ctx, x, 394, -Math.PI / 2 + s * 0.62, 62, 15, leafColor, vein);
       ctx.save();
       ctx.translate(x, 352);
@@ -767,14 +774,13 @@ const maicito: Craft = {
       face(ctx, -10, 6.5, 'feliz', outline, cheek, 0.62);
       ctx.restore();
       for (const s of [-1, 1]) leaf(ctx, x + s * 2, 396, -Math.PI / 2 + s * 0.3, 42, 12, leafColor, vein);
+      ctx.restore();
     }
     for (let i = 0; i < 30; i++) {
       ctx.save();
-      ctx.translate(18 + i * 36, 411);
-      ctx.rotate(Math.PI);
-      const k = kernel(32, 32);
-      ctx.rotate(Math.PI);
-      corn(ctx, k, 32, 32, i % 5 === 2 ? '#FFF0C2' : '#FFCB2E', outline, 2);
+      ctx.translate(18 + i * 36, 417);
+      ctx.scale(1, 0.84);
+      corn(ctx, kernel(32, 32), 32, 32, i % 5 === 2 ? '#FFF0C2' : '#FFCB2E', outline, 2);
       face(ctx, -3, 6, i % 5 === 2 ? 'dormido' : 'feliz', outline, cheek, 0.56);
       ctx.restore();
     }
@@ -847,22 +853,18 @@ const PREVIEW_WIDTH: Record<CraftPreviewKind, number> = {
   enter: 146,
 };
 
-/** La misma tecla sobre su fondo y sin el margen, para las vistas previas. */
+/** La misma tecla sin el margen, para las vistas previas. */
 export function renderCraftPreview(
   colors: ThemeColors,
   art: ThemePatternConfig,
   kind: CraftPreviewKind,
-  row: number,
-  pressed: boolean,
-  backdrop: () => HTMLCanvasElement
+  pressed: boolean
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = PREVIEW_WIDTH[kind];
   canvas.height = 110;
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
-  // Solo los alebrijes dejan ver el fondo a través de la tecla.
-  if (art.id === 'alebrijes') ctx.drawImage(backdrop(), -430, -460 - row * 120);
   const key = renderCraftKey(colors, art, kind === 'coma' ? 'mod' : kind, pressed);
   ctx.drawImage(key, (canvas.width - key.width) / 2, (canvas.height - key.height) / 2);
   return canvas;

@@ -401,7 +401,8 @@ export function renderMechKeyFile(
   kind: Exclude<MechKeyKind, 'coma'>,
   pressed: boolean
 ): HTMLCanvasElement {
-  return renderPiece(p, kind, pressed, 4);
+  // Los números del teclado numérico miden 238 px: la imagen sigue a los lados con el hueco.
+  return renderPiece(p, kind, pressed, 4, kind === 'tecla' ? [-79, 0, 181, 176] : undefined);
 }
 
 /** La tecla con el filo de su luz y sin el hueco, para las vistas previas. */
@@ -515,6 +516,20 @@ export function renderMechBar(p: MechPalette): HTMLCanvasElement {
   return canvas;
 }
 
+const SCROLL_HOLDERS = ['.keytop', '.keytop.dark'].flatMap((key) =>
+  ['', '.for-numpad'].flatMap((place) =>
+    ['', ':pressed'].map((state) => `${key}.for-scrollable-key-holder${place}${state}`)
+  )
+);
+
+/** En el teclado numérico, + - * / van dentro de otra tecla: se deja invisible. */
+export const SCROLL_HOLDER_CSS = [
+  `${SCROLL_HOLDERS.join(',\n')} {`,
+  '  background_color: #00000000;',
+  '  background_image_ref: "";',
+  '}',
+];
+
 /**
  * Reglas para style_sheet_md2_border.css. Letras y funciones van a tamaño nativo;
  * espacio y Enter se ajustan a su tecla, que no cambia de tamaño en ?123.
@@ -548,8 +563,6 @@ export function mechKeyCss(p: MechPalette): string[] {
     '.keytop.for-candidate-key',
     '.keytop.for-dashboard-key',
     '.keytop.for-category-key',
-    '.keytop.for-numpad',
-    '.keytop.dark.for-numpad',
     '.keytop.for-numpad-big-panel',
   ];
   const others = [
@@ -583,6 +596,7 @@ export function mechKeyCss(p: MechPalette): string[] {
     `${others.join(',\n')} {`,
     '  background_image_ref: "";',
     '}',
+    ...SCROLL_HOLDER_CSS,
     ...ink(
       [...actionIcons, ...actionIcons.slice(0, 2).map((s) => `${s}:pressed`)],
       p.flechaEnter
