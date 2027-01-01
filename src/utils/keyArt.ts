@@ -48,14 +48,14 @@ interface Sheet {
 }
 
 /**
- * Gboard escala la imagen hasta cubrir la tecla y recorta lo que sobra. Letras y
- * espacio son más altas que cualquier tecla: siempre se ajustan al ancho y el
- * papel no cambia de tamaño. `mod` sirve a Shift, borrar y ?123 (151 px) y a la
+ * Las letras salen a tamaño nativo, centradas y recortadas a la tecla: la imagen mide
+ * más que cualquiera (238x168 en el teclado numérico) y el papel no cambia de tamaño.
+ * Las demás se escalan hasta cubrir la tecla y se recorta lo que sobra. `mod` sirve a Shift, borrar y ?123 (151 px) y a la
  * coma y el punto (102 px): es una hoja como la de las letras con un listón a cada
  * lado, y el recorte de la coma y el punto cae en el hueco entre hoja y listón.
  */
 const SHEETS: Record<KeyArtKind, Sheet> = {
-  tecla: { image: [102, 216], paper: [92, 100] },
+  tecla: { image: [260, 216], paper: [92, 100] },
   mod: { image: [153, 150], paper: [131, 101] },
   espacio: { image: [408, 216], paper: [396, 100] },
   enter: { image: [153, 133], paper: [142, 102] },
@@ -423,11 +423,14 @@ export function keyArtCss(config: ThemeConfig): string[] {
     '  padding_ratio_right: 0;',
     '  padding_ratio_bottom: 0;',
   ];
-  const rule = (selectors: string[], file: string) => [
-    `${selectors.join(',\n')} {`,
+  const craft = isCraft(config.texture.pattern!.id);
+  const rule = (kind: KeyArtKind, pressed: boolean) => [
+    `${selectors[kind].map((s) => (pressed ? `${s}:pressed` : s)).join(',\n')} {`,
     ...clear,
-    `  background_image_ref: "${file}";`,
-    '  background_image_scale_mode: fill_horizontal|fill_vertical;',
+    `  background_image_ref: "${keyArtFileName(kind, pressed)}";`,
+    ...(kind === 'tecla' || (kind === 'mod' && craft)
+      ? []
+      : ['  background_image_scale_mode: fill_horizontal|fill_vertical;']),
     '}',
   ];
   const selectors: Record<KeyArtKind, string[]> = {
@@ -446,23 +449,27 @@ export function keyArtCss(config: ThemeConfig): string[] {
     '.keytop.for-numpad-big-panel-holder',
   ];
   // Enter va dentro de otra .keytop, más alta, que enseñaría la imagen de las letras.
-  const holder = !isCraft(config.texture.pattern!.id) ? [] : [
+  const enterHolder = !craft ? [] : [
     '.keytop.pill-shaped,',
     '.keytop.pill-shaped:pressed {',
     '  background_image_ref: "";',
     '}',
   ];
+  // La columna + - * / del teclado numérico va dentro de otra .keytop.dark.
+  const scrollHolder = ['.keytop', '.keytop.dark'].flatMap((key) =>
+    ['.for-scrollable-key-holder', '.for-scrollable-key-holder.for-numpad'].flatMap((holder) => [
+      `${key}${holder}`,
+      `${key}${holder}:pressed`,
+    ])
+  );
   return [
     '/* begin of key artwork */',
     ...KEY_ART_KINDS.flatMap((kind) => [
-      ...rule(selectors[kind], keyArtFileName(kind, false)),
-      ...rule(
-        selectors[kind].map((s) => `${s}:pressed`),
-        keyArtFileName(kind, true)
-      ),
-      ...(kind === 'tecla' ? holder : []),
+      ...rule(kind, false),
+      ...rule(kind, true),
+      ...(kind === 'tecla' ? enterHolder : []),
     ]),
-    `${[...others, ...others.slice(0, 3).map((s) => `${s}:pressed`)].join(',\n')} {`,
+    `${[...others, ...others.slice(0, 3).map((s) => `${s}:pressed`), ...scrollHolder].join(',\n')} {`,
     '  background_image_ref: "";',
     '}',
     '/* end of key artwork */',

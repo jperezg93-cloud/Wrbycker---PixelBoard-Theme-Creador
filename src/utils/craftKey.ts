@@ -37,9 +37,13 @@ interface Craft {
   nav: (inks: string[]) => string;
 }
 
+/**
+ * `tecla` y `mod` salen a tamaño nativo, centradas y recortadas a la tecla. Miden más
+ * que cualquier tecla (238x168 en el teclado numérico) para tapar todo su hueco.
+ */
 const IMAGES: Record<Kind, [number, number]> = {
-  tecla: [102, 216],
-  mod: [153, 150],
+  tecla: [260, 216],
+  mod: [153, 216],
   espacio: [408, 216],
   enter: [153, 133],
 };
@@ -215,8 +219,14 @@ const barro: Craft = {
     ctx.fillRect(0, 300, 1080, 108);
     for (let i = 0; i < 20; i++) dot(ctx, 54 * i + 27, 407, 27, clayLow, 17);
     const cutout = [base, mix(relief, shine, 0.85)];
-    for (let i = 0; i <= 10; i += 2) carvedFlower(ctx, i * 108, 356, 35, cutout);
-    for (let i = 0; i < 10; i++) petal(ctx, 54 + i * 108, 356, Math.PI / 2, 13, 4, cutout);
+    // Detrás de las sugerencias, las flores van más suaves.
+    const soft = [mix(clayLow, base, 0.3), mix(clayLow, shine, 0.16)];
+    for (let i = 0; i <= 10; i += 2) {
+      carvedFlower(ctx, i * 108, 356, 35, i === 4 || i === 6 ? soft : cutout);
+    }
+    for (let i = 0; i < 10; i++) {
+      petal(ctx, 54 + i * 108, 356, Math.PI / 2, 13, 4, i > 2 && i < 7 ? soft : cutout);
+    }
     for (let i = 0; i < 20; i++) {
       petal(ctx, 54 * i + 27, 410, Math.PI / 2, 7, 4, cutout);
       petal(ctx, 54 * i + 13, 404, 0.9, 5, 2.6, cutout);
@@ -338,7 +348,10 @@ const chaquira: Craft = {
           // Flores de peyote entre los iconos, que caen en múltiplos impares de 12 cuentas.
           const d = Math.abs(((i + 12) % 24) - 12) + Math.abs(j - 40);
           const near = Math.abs(((i + 12) % 24) - 12) * Math.abs(j - 40);
-          color = d <= 4 && near !== 4 ? rings[d] : mix(base, aqua, 0.1);
+          const ground = mix(base, aqua, 0.1);
+          // Detrás de las sugerencias, las flores van más suaves.
+          const behind = Math.abs(i - 60) < 18;
+          color = d <= 4 && near !== 4 ? mix(rings[d], ground, behind ? 0.72 : 0) : ground;
         }
         bead(ctx, (i + 0.5) * pitch, (j + 0.5) * pitch, pitch, color);
       }
@@ -544,6 +557,7 @@ const alebrije: Craft = {
     }
     // Orilla lisa alrededor de las teclas: solo ahí se vería el pelaje suelto.
     ctx.fillStyle = ground;
+    ctx.fillRect(0, 431, 1080, 11);
     ctx.fillRect(0, 433, 33, 647);
     ctx.fillRect(1048, 433, 32, 647);
     ctx.fillRect(0, 1069, 1080, 11);
