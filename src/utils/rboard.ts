@@ -18,7 +18,15 @@ import {
   rgbaHexToToken,
   tokenToGboardHex,
 } from './color';
-import { KEY_ART_FILES, getKeyArt, getKeyArtNavColor, keyArtCss, renderKeyArtFiles } from './keyArt';
+import {
+  KEY_ART_FILES,
+  getKeyArt,
+  getKeyArtNavColor,
+  getMech,
+  keyArtCss,
+  renderKeyArtFiles,
+} from './keyArt';
+import { mechSpaceInk } from './mechKey';
 import { isKnownPattern } from './patterns';
 import { canvasToPngBlob, generateBgTextureBlob, getPatternHeader, hasActivePattern } from './texture';
 
@@ -226,7 +234,20 @@ function toSolidOpaqueHex(
   return rgbToHex6(compositeTokenOverBg(token, backdropHex));
 }
 
-function resolvePalette(config: ThemeConfig) {
+/**
+ * En los teclados mecánicos Enter es una imagen con su propio color, y el acento del
+ * CSS solo pinta iconos y realces: los botones redondos van sobre el color de las
+ * letras, donde el de Enter podría no leerse.
+ */
+function withPanelAccent(config: ThemeConfig): ThemeConfig {
+  const mech = getMech(config);
+  return mech
+    ? { ...config, colors: { ...config.colors, color_accent: makeToken(mech.acento, 100) } }
+    : config;
+}
+
+function resolvePalette(source: ThemeConfig) {
+  const config = withPanelAccent(source);
   const c = config.colors;
   const isSolidTheme = c.color_base_bg.alpha >= 100;
   const solidBackdrop = tokenToGboardHex(makeToken(c.color_base_bg.hex, 100));
@@ -417,7 +438,7 @@ export function generateVariablesCss(config: ThemeConfig): string {
 function patternBackgroundCss(config: ThemeConfig): string[] {
   const art = getKeyArt(config.texture);
   const base = art
-    ? getKeyArtNavColor(art)
+    ? getKeyArtNavColor(config)
     : tokenToGboardHex(config.colors.color_base_bg);
   const bar = tokenToGboardHex(config.colors.color_bar_bg);
   const pattern = config.texture.pattern!;
@@ -460,6 +481,9 @@ function patternBackgroundCss(config: ThemeConfig): string[] {
     `/* pixelboard-pattern ${pattern.id} ${pattern.colors
       .map((color) => normalizeHex6(color).slice(1))
       .join(' ')} */`,
+    ...(getMech(config)
+      ? [`/* pixelboard-enter ${normalizeHex6(config.colors.color_accent.hex).slice(1)} */`]
+      : []),
   ];
 }
 
@@ -1456,7 +1480,7 @@ export function generateStyleSheetMd2BorderCss(config: ThemeConfig): string {
     '  background_color: @web_color_accent_pressed;',
     '}',
     '/* end of pill shaped key */',
-    ...(getKeyArt(config.texture) ? keyArtCss() : []),
+    ...(getKeyArt(config.texture) ? keyArtCss(config) : []),
     '',
   ];
 
@@ -1825,10 +1849,14 @@ export function auditRboardTheme(
     config.colors.color_text_sec,
     keyHex
   );
-  const spacebarRatio = getContrastRatio(spacebarTextRgb, keyRgb);
+  // Con teclas mecánicas, el espacio y la flecha de Enter tienen sus propios colores.
+  const mech = getMech(config);
+  const spacebarRatio = mech
+    ? getContrastRatio(hexToRgb(mechSpaceInk(mech)), hexToRgb(mech.espacio))
+    : getContrastRatio(spacebarTextRgb, keyRgb);
 
   const accentHex = config.colors.color_accent.hex;
-  const accentTextHex = getReadableOnColor(accentHex);
+  const accentTextHex = mech ? mech.flechaEnter : getReadableOnColor(accentHex);
   const accentRgb = compositeTokenOverBg(config.colors.color_accent, baseHex);
   const accentRatio = getContrastRatio(hexToRgb(accentTextHex), accentRgb);
 
@@ -2066,6 +2094,9 @@ export async function importThemeFromZip(file: File): Promise<{
       else config.keyShape = 'rounded';
     }
   }
+
+  const enter = styleSheetMd2Text?.match(/\/\* pixelboard-enter ([0-9A-F]{6}) \*\//)?.[1];
+  if (enter) parsedColors.color_accent = makeToken(`#${enter}`, 100);
 
   if (Object.keys(parsedColors).length > 0) {
     config.colors = parsedColors as ThemeConfig['colors'];

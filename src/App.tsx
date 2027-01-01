@@ -206,9 +206,14 @@ export default function App() {
   const patternHeader = getPatternHeader(config);
   const texturePreviewUrl = useMemo(
     () => generateBgTextureDataUrl(config.texture, undefined, patternHeader),
-    // Solo cambia si cambian el tono o el texto de las sugerencias.
+    // Solo cambia si cambian el tono o el texto de las sugerencias, o la carcasa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [config.texture, patternHeader?.ground, patternHeader?.text]
+    [
+      config.texture,
+      patternHeader?.ground,
+      patternHeader?.text,
+      config.colors.color_base_bg.hex,
+    ]
   );
 
   const generatedMetadata = useMemo(

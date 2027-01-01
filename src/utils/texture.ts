@@ -1,5 +1,6 @@
-import { ThemeConfig, ThemeTextureConfig } from '../types/theme';
+import { ThemeColors, ThemeConfig, ThemeTextureConfig } from '../types/theme';
 import { clamp, getContrastRatio, getReadableOnColor, hexToRgb } from './color';
+import { drawMechBackdrop, getMechPalette } from './mechKey';
 import { PATTERN_SIZE, drawPattern, isKnownPattern } from './patterns';
 
 const FROSTED_WIDTH = 540;
@@ -15,6 +16,8 @@ export function hasActivePattern(config: ThemeTextureConfig): boolean {
 export interface PatternHeader {
   ground: string;
   text: string;
+  /** Colores del tema, para los dibujos que dependen de ellos. */
+  colors: ThemeColors;
 }
 
 /**
@@ -27,9 +30,9 @@ export function getPatternHeader(config: ThemeConfig): PatternHeader | undefined
   const c = config.colors;
   const ground = c.color_bar_bg.hex;
   const over = (hex: string) => getContrastRatio(hexToRgb(hex), hexToRgb(ground));
-  if (over(c.color_text.hex) >= 4.5) return { ground, text: c.color_text.hex };
-  if (over(c.color_key_bg.hex) >= 6) return { ground, text: c.color_key_bg.hex };
-  return { ground, text: getReadableOnColor(ground) };
+  if (over(c.color_text.hex) >= 4.5) return { ground, text: c.color_text.hex, colors: c };
+  if (over(c.color_key_bg.hex) >= 6) return { ground, text: c.color_key_bg.hex, colors: c };
+  return { ground, text: getReadableOnColor(ground), colors: c };
 }
 
 // Alto de la zona de sugerencias en el dibujo, medido en un Moto G85 (Gboard a
@@ -143,8 +146,17 @@ export function renderBgTextureCanvas(
 
   if (pattern) {
     drawPattern(ctx, pattern);
-    // La guirnalda ya trae su zona oscura detrás de las sugerencias.
-    if (header && pattern.id !== 'papelpicado') {
+    if (pattern.id === 'mecanico') {
+      if (header) {
+        ctx.save();
+        ctx.scale(patternSize / PATTERN_SIZE, patternSize / PATTERN_SIZE);
+        // Una muestra por píxel basta en pantalla y no frena el editor.
+        const samples = patternSize === PATTERN_SIZE ? 2 : 1;
+        drawMechBackdrop(ctx, getMechPalette(header.colors, pattern), samples);
+        ctx.restore();
+      }
+      // La guirnalda ya trae su zona oscura detrás de las sugerencias.
+    } else if (header && pattern.id !== 'papelpicado') {
       softenHeader(ctx, TEXTURE_WIDTH, header, [config.topColor, ...pattern.colors]);
     }
   }

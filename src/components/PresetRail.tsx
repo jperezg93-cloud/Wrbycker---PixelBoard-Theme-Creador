@@ -3,7 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { PresetCategory, ThemePreset } from '../types/theme';
 import { PRESET_CATEGORIES, THEME_PRESETS } from '../data/presets';
 import { getReadableOnColor, tokenToCssRgba } from '../utils/color';
-import { getKeyArt, getKeyArtStyle } from '../utils/keyArt';
+import { getKeyArt, getKeyArtBackdrop, getKeyArtStyle } from '../utils/keyArt';
 import {
   generateBgTextureDataUrl,
   getPatternHeader,
@@ -20,6 +20,7 @@ interface PresetRailProps {
 export const CATEGORY_LABELS: Record<PresetCategory, { label: string; technical?: boolean }> = {
   Todos: { label: 'Todos' },
   Exclusivos: { label: 'Exclusivos' },
+  Mecánicos: { label: 'Mecánicos' },
   Premium: { label: 'Premium', technical: true },
   Glass: { label: 'Cristal' },
   Sólido: { label: 'Sólido' },
@@ -33,6 +34,7 @@ export const CATEGORY_LABELS: Record<PresetCategory, { label: string; technical?
 
 export function getPresetBadge(preset: ThemePreset): string | null {
   if (preset.isPremium) return 'Premium';
+  if (preset.category === 'Mecánicos') return 'Mecánico';
   return preset.category === 'Exclusivos' ? 'Exclusivo' : null;
 }
 
@@ -109,7 +111,10 @@ export const MiniKeyboardThumb: React.FC<{ preset: ThemePreset }> = ({ preset })
                 backgroundImage: `url(${patternUrl})`,
                 ...getTextureCssPlacement(preset.config.texture),
               }
-            : { backgroundColor: baseBg }
+            : {
+                backgroundColor: baseBg,
+                backgroundImage: getKeyArtBackdrop(preset.config) ?? undefined,
+              }
         }
       >
         <div className="grid grid-cols-8 gap-[3px]">
@@ -199,7 +204,11 @@ export const PresetRail: React.FC<PresetRailProps> = ({
   const exclusiveCount = THEME_PRESETS.filter(
     (p) => p.category === 'Exclusivos'
   ).length;
-  const standardCount = THEME_PRESETS.length - premiumCount - exclusiveCount;
+  const mechanicalCount = THEME_PRESETS.filter(
+    (p) => p.category === 'Mecánicos'
+  ).length;
+  const standardCount =
+    THEME_PRESETS.length - premiumCount - exclusiveCount - mechanicalCount;
 
   const filtered = useMemo(() => {
     if (category === 'Todos') return THEME_PRESETS;
@@ -217,7 +226,7 @@ export const PresetRail: React.FC<PresetRailProps> = ({
           <span translate="no" className="notranslate">
             Premium
           </span>{' '}
-          + {exclusiveCount} Exclusivos
+          + {exclusiveCount} Exclusivos + {mechanicalCount} Mecánicos
         </>
       );
     }

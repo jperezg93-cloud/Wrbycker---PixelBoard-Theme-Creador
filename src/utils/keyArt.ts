@@ -2,6 +2,16 @@ import type { CSSProperties } from 'react';
 import { ThemeConfig, ThemePatternConfig, ThemeTextureConfig } from '../types/theme';
 import { normalizeHex6 } from './color';
 import {
+  MechKeyKind,
+  getMechPalette,
+  mechGlow,
+  mechKeyCss,
+  mechShiftInk,
+  renderMechBar,
+  renderMechKeyFile,
+  renderMechKeyPreview,
+} from './mechKey';
+import {
   GARLAND,
   PAPER_SHADE,
   PATTERN_SIZE,
@@ -14,13 +24,17 @@ import {
 } from './patterns';
 
 /**
- * Teclas con forma propia (Serie Mexicana). Cada tecla exporta una plantilla:
+ * Teclas con forma propia. Hay dos técnicas y este archivo elige entre ellas: los
+ * teclados mecánicos pintan la tecla completa (ver mechKey.ts) y la Serie Mexicana
+ * usa lo que sigue. Cada tecla exporta una plantilla:
  * negra por fuera, calada en los huecos y transparente donde hay papel. El color
  * llega del bg_texture.png, que lleva una franja por fila, porque el CSS de
  * Gboard no distingue filas. Así la forma sigue a la tecla real en ?123.
  */
 type Ctx = CanvasRenderingContext2D;
 export type KeyArtKind = 'tecla' | 'mod' | 'espacio' | 'enter';
+/** En las vistas previas, la coma y el punto se piden aparte. */
+export type KeyArtPreviewKind = MechKeyKind;
 
 const BLACK = '#000000';
 const CENTER_PRESSED = 0.86;
@@ -74,9 +88,17 @@ const KEY_ART_KINDS = Object.keys(SHEETS) as KeyArtKind[];
 
 export function getKeyArt(texture: ThemeTextureConfig): ThemePatternConfig | null {
   const { enabled, pattern } = texture;
-  return enabled && isKnownPattern(pattern) && pattern.id === 'papelpicado'
+  return enabled &&
+    isKnownPattern(pattern) &&
+    (pattern.id === 'papelpicado' || pattern.id === 'mecanico')
     ? pattern
     : null;
+}
+
+/** Colores de un teclado mecánico, o null si el tema usa otra técnica. */
+export function getMech(config: ThemeConfig) {
+  const art = getKeyArt(config.texture);
+  return art?.id === 'mecanico' ? getMechPalette(config.colors, art) : null;
 }
 
 /** Huecos cargados hacia orillas y esquinas; el centro queda para la letra. */
@@ -187,6 +209,15 @@ export const KEY_ART_FILES = KEY_ART_KINDS.flatMap((kind) => [
 export function renderKeyArtFiles(
   config: ThemeConfig
 ): Array<{ name: string; canvas: HTMLCanvasElement }> {
+  const mech = getMech(config);
+  if (mech) {
+    return KEY_ART_KINDS.flatMap((kind) =>
+      [false, true].map((pressed) => ({
+        name: keyArtFileName(kind, pressed),
+        canvas: renderMechKeyFile(mech, kind, pressed),
+      }))
+    );
+  }
   return KEY_ART_KINDS.flatMap((kind) =>
     [false, true].map((pressed) => {
       const [canvas, ctx] = createCanvas(...SHEETS[kind].image);
@@ -200,21 +231,53 @@ export function renderKeyArtFiles(
 
 const previewCache = new Map<string, HTMLCanvasElement>();
 
-/** Tecla ya coloreada y sin el margen negro, para las vistas previas. */
-export function renderKeyArtPreview(
-  kind: KeyArtKind,
-  paper: string,
-  pressed = false
-): HTMLCanvasElement {
-  const id = `${kind} ${paper} ${pressed}`;
+function cachedPreview(id: string, render: () => HTMLCanvasElement): HTMLCanvasElement {
   const cached = previewCache.get(id);
   if (cached) return cached;
-  const [w, h] = SHEETS[kind].paper;
-  const [canvas, ctx] = createCanvas(w + 2, h + 2);
-  if (ctx) drawKeyArt(ctx, kind, pressed, normalizeHex6(paper));
+  const canvas = render();
   if (previewCache.size > 200) previewCache.clear();
   previewCache.set(id, canvas);
   return canvas;
+}
+
+/**
+ * Tecla ya coloreada y sin el margen, para las vistas previas, o null si el tema usa
+ * teclas normales. `row` cuenta desde la fila de números, que las vistas no muestran.
+ */
+export function renderKeyArtPreview(
+  config: ThemeConfig,
+  kind: KeyArtPreviewKind,
+  row: number,
+  pressed = false
+): HTMLCanvasElement | null {
+  const art = getKeyArt(config.texture);
+  if (!art) return null;
+  const mech = getMech(config);
+  if (mech) {
+    const color =
+      kind === 'tecla'
+        ? pressed
+          ? mech.hundida
+          : mech.letra
+        : kind === 'espacio' || kind === 'enter'
+          ? mech[kind]
+          : mech.mod;
+    return cachedPreview(
+      `mecanico ${kind} ${pressed} ${color} ${mech.huecos} ${mech.luces.join()}`,
+      () => renderMechKeyPreview(mech, kind, pressed)
+    );
+  }
+  // La coma y el punto enseñan la hoja central, igual a una tecla de letras.
+  const shape: KeyArtKind = kind === 'coma' ? 'tecla' : kind;
+  const paper = normalizeHex6(
+    shape === 'enter' ? config.colors.color_accent.hex : art.colors[row % art.colors.length]
+  );
+  return cachedPreview(`${shape} ${paper} ${pressed}`, () => {
+    const [w, h] = SHEETS[shape].paper;
+    const [canvas, ctx] = createCanvas(w + 2, h + 2);
+    if (ctx) drawKeyArt(ctx, shape, pressed, paper);
+    return canvas;
+  });
 }
 
 const urlCache = new WeakMap<HTMLCanvasElement, string>();
@@ -228,55 +291,86 @@ function toCachedUrl(canvas: HTMLCanvasElement): string {
   return url;
 }
 
-/** Color liso de la barra de navegación, del mismo rosa que la guirnalda. */
-export function getKeyArtNavColor(art: ThemePatternConfig): string {
-  return shadedPaper(art.colors[2]);
+/** Color liso de la barra de navegación: el de la guirnalda o el de la carcasa. */
+export function getKeyArtNavColor(config: ThemeConfig): string {
+  const mech = getMech(config);
+  return mech ? mech.carcasa : shadedPaper(config.texture.pattern!.colors[2]);
 }
 
-/** La guirnalda de la barra de sugerencias, para las vistas previas. */
-export function renderGarlandPreview(art: ThemePatternConfig): HTMLCanvasElement {
-  const id = `guirnalda ${art.colors.join()}`;
-  const cached = previewCache.get(id);
-  if (cached) return cached;
-  const height = GARLAND.bottom - GARLAND.top;
-  const [full, fullCtx] = createCanvas(PATTERN_SIZE, PATTERN_SIZE);
-  const [canvas, ctx] = createCanvas(PATTERN_SIZE, height);
-  if (fullCtx && ctx) {
-    drawPattern(fullCtx, art);
-    ctx.drawImage(full, 0, -GARLAND.top);
+/** Fondo detrás de las teclas en las vistas previas, o null si es el del tema. */
+export function getKeyArtBackdrop(config: ThemeConfig): string | null {
+  const mech = getMech(config);
+  if (!mech) return null;
+  const { carcasa, huecos } = mech;
+  return `linear-gradient(90deg, ${carcasa} 4px, ${huecos} 4px calc(100% - 4px), ${carcasa} calc(100% - 4px))`;
+}
+
+/** La barra de sugerencias dibujada (guirnalda o teclas), para las vistas previas. */
+export function renderGarlandPreview(config: ThemeConfig): HTMLCanvasElement | null {
+  const art = getKeyArt(config.texture);
+  if (!art) return null;
+  const mech = getMech(config);
+  if (mech) {
+    const { huecos, carcasa, barra, botones, luces } = mech;
+    return cachedPreview(`barra ${[huecos, carcasa, barra, botones, ...luces].join()}`, () =>
+      renderMechBar(mech)
+    );
   }
-  previewCache.set(id, canvas);
-  return canvas;
+  return cachedPreview(`guirnalda ${art.colors.join()}`, () => {
+    const height = GARLAND.bottom - GARLAND.top;
+    const [full, fullCtx] = createCanvas(PATTERN_SIZE, PATTERN_SIZE);
+    const [canvas, ctx] = createCanvas(PATTERN_SIZE, height);
+    if (fullCtx && ctx) {
+      drawPattern(fullCtx, art);
+      ctx.drawImage(full, 0, -GARLAND.top);
+    }
+    return canvas;
+  });
 }
 
 export function getGarlandStyle(config: ThemeConfig): CSSProperties | null {
-  const art = getKeyArt(config.texture);
-  return art
+  const garland = renderGarlandPreview(config);
+  return garland
     ? {
-        backgroundImage: `url(${toCachedUrl(renderGarlandPreview(art))})`,
+        backgroundImage: `url(${toCachedUrl(garland)})`,
         backgroundSize: '100% 100%',
       }
     : null;
 }
 
-/**
- * Fondo CSS de una tecla en las vistas previas, o null si el tema usa teclas
- * normales. `row` cuenta desde la fila de números, que las vistas no muestran.
- */
+/** Resplandor de la tecla en las vistas previas, o null si no lleva luz. */
+export function getKeyArtGlow(config: ThemeConfig, kind: KeyArtPreviewKind): string | null {
+  const mech = getMech(config);
+  return mech ? mechGlow(mech, kind) : null;
+}
+
+/** Color del rótulo, o null si es el de las letras. `row` 4 es la de ?123. */
+export function getKeyArtInk(
+  config: ThemeConfig,
+  kind: KeyArtPreviewKind,
+  row: number
+): string | null {
+  const mech = getMech(config);
+  if (!mech) return null;
+  if (kind === 'enter') return mech.flechaEnter;
+  // ?123 lleva el color de las letras; Gboard no deja darle otro.
+  return kind === 'coma' || (kind === 'mod' && row === 3) ? mechShiftInk(mech) : null;
+}
+
+/** Fondo CSS de una tecla en las vistas previas, o null si el tema usa teclas normales. */
 export function getKeyArtStyle(
   config: ThemeConfig,
-  kind: KeyArtKind,
+  kind: KeyArtPreviewKind,
   row: number,
   pressed = false
 ): CSSProperties | null {
-  const art = getKeyArt(config.texture);
-  if (!art) return null;
-  const canvas = renderKeyArtPreview(
-    kind,
-    keyArtPaper(config, art, kind, row),
-    pressed
-  );
+  const canvas = renderKeyArtPreview(config, kind, row, pressed);
+  if (!canvas) return null;
+  const ink = getKeyArtInk(config, kind, row);
+  const glow = getKeyArtGlow(config, kind);
   return {
+    ...(ink ? { color: ink } : {}),
+    ...(glow ? { boxShadow: `0 0 5px ${glow}` } : {}),
     backgroundColor: 'transparent',
     backgroundImage: `url(${toCachedUrl(canvas)})`,
     backgroundSize: '100% 100%',
@@ -285,20 +379,13 @@ export function getKeyArtStyle(
   };
 }
 
-export function keyArtPaper(
-  config: ThemeConfig,
-  art: ThemePatternConfig,
-  kind: KeyArtKind,
-  row: number
-): string {
-  return kind === 'enter' ? config.colors.color_accent.hex : art.colors[row % art.colors.length];
-}
-
 /**
  * Reglas para style_sheet_md2_border.css. Las teclas quedan sin color ni esquinas
  * propias para que se vea la franja de atrás solo donde la plantilla lo permite.
  */
-export function keyArtCss(): string[] {
+export function keyArtCss(config: ThemeConfig): string[] {
+  const mech = getMech(config);
+  if (mech) return mechKeyCss(mech);
   const clear = [
     '  background_color: #00000000;',
     '  background_corner_radius: 0;',

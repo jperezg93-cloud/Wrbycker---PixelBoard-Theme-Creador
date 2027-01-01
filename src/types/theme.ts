@@ -6,6 +6,7 @@ export type PresetCategory =
   | 'Todos'
   | 'Premium'
   | 'Exclusivos'
+  | 'Mecánicos'
   | 'Glass'
   | 'Sólido'
   | 'Metálico'
@@ -55,7 +56,8 @@ export type ThemePatternId =
   | 'ondas'
   | 'formas'
   | 'abanicos'
-  | 'papelpicado';
+  | 'papelpicado'
+  | 'mecanico';
 
 export interface ThemePatternConfig {
   id: ThemePatternId;

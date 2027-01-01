@@ -1,6 +1,14 @@
 import { ThemeConfig } from '../types/theme';
 import { getReadableOnColor, tokenToCssRgba, tokenToHexLabel } from './color';
-import { KeyArtKind, getKeyArt, keyArtPaper, renderGarlandPreview, renderKeyArtPreview } from './keyArt';
+import {
+  KeyArtPreviewKind,
+  getKeyArt,
+  getKeyArtGlow,
+  getKeyArtInk,
+  getMech,
+  renderGarlandPreview,
+  renderKeyArtPreview,
+} from './keyArt';
 import { getPatternHeader, hasActivePattern, renderBgTextureCanvas } from './texture';
 
 function roundRect(
@@ -222,7 +230,7 @@ export async function generateShowcaseCardBlob(
       kbH
     );
   } else {
-    ctx.fillStyle = tokenToCssRgba(c.color_base_bg);
+    ctx.fillStyle = getMech(config)?.huecos ?? tokenToCssRgba(c.color_base_bg);
     ctx.fillRect(phoneX, kbY, phoneW, kbH);
   }
 
@@ -239,8 +247,9 @@ export async function generateShowcaseCardBlob(
     ctx.fillRect(phoneX, kbY + barH - 1, phoneW, 1);
   }
 
-  if (keyArt) {
-    ctx.drawImage(renderGarlandPreview(keyArt), phoneX, kbY, phoneW, barH + 10);
+  const garland = renderGarlandPreview(config);
+  if (garland) {
+    ctx.drawImage(garland, phoneX, kbY, phoneW, barH + 10);
   }
 
   const headerText = patternHeader?.text ?? tokenToCssRgba(c.color_text);
@@ -277,14 +286,21 @@ export async function generateShowcaseCardBlob(
     label: string,
     bg: string,
     fg: string,
-    kind: KeyArtKind,
+    kind: KeyArtPreviewKind,
     row: number,
     radius = keyR,
     pressed = false
   ) => {
-    if (keyArt) {
-      const paper = keyArtPaper(config, keyArt, kind, row);
-      ctx.drawImage(renderKeyArtPreview(kind, paper, pressed), x, y, w, h);
+    const art = renderKeyArtPreview(config, kind, row, pressed);
+    if (art) {
+      const glow = getKeyArtGlow(config, kind);
+      ctx.save();
+      if (glow) {
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 8;
+      }
+      ctx.drawImage(art, x, y, w, h);
+      ctx.restore();
     } else {
       roundRect(ctx, x, y, w, h, radius);
       ctx.fillStyle = bg;
@@ -295,7 +311,7 @@ export async function generateShowcaseCardBlob(
         ctx.stroke();
       }
     }
-    ctx.fillStyle = fg;
+    ctx.fillStyle = getKeyArtInk(config, kind, row) ?? fg;
     ctx.font = '500 22px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -371,11 +387,11 @@ export async function generateShowcaseCardBlob(
 
   drawKey(cx, r4Y, symW, keyH, '?123', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'mod', 4, actionR);
   cx += symW + keyGap;
-  drawKey(cx, r4Y, smallW, keyH, ',', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'tecla', 4);
+  drawKey(cx, r4Y, smallW, keyH, ',', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'coma', 4);
   cx += smallW + keyGap;
   drawKey(cx, r4Y, spaceW, keyH, keyArt ? '' : 'Español', tokenToCssRgba(c.color_key_bg), tokenToCssRgba(c.color_text_sec), 'espacio', 4);
   cx += spaceW + keyGap;
-  drawKey(cx, r4Y, smallW, keyH, '.', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'tecla', 4);
+  drawKey(cx, r4Y, smallW, keyH, '.', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'coma', 4);
   cx += smallW + keyGap;
   drawKey(
     cx,

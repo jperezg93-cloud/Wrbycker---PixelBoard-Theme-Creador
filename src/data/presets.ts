@@ -1,10 +1,12 @@
 import { PresetCategory, ThemePreset } from '../types/theme';
 import { makeToken } from '../utils/color';
 import { EXCLUSIVE_PRESETS } from './exclusivePresets';
+import { MECHANICAL_PRESETS } from './mechanicalPresets';
 
 export const PRESET_CATEGORIES: PresetCategory[] = [
   'Todos',
   'Exclusivos',
+  'Mecánicos',
   'Premium',
   'Glass',
   'Sólido',
@@ -2056,8 +2058,9 @@ export const THEME_PRESETS: ThemePreset[] = [
     },
   },
 
-  // === EXCLUSIVOS · 20 TEMAS CON DIBUJO PROPIO ===
+  // === EXCLUSIVOS · 21 TEMAS CON DIBUJO PROPIO Y 10 TECLADOS MECÁNICOS ===
   ...EXCLUSIVE_PRESETS,
+  ...MECHANICAL_PRESETS,
 ];
 
 export const DEFAULT_THEME_CONFIG = structuredClone(THEME_PRESETS[0].config);
