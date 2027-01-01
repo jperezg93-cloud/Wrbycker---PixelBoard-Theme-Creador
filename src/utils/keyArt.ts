@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { ThemeConfig, ThemePatternConfig, ThemeTextureConfig } from '../types/theme';
 import { normalizeHex6 } from './color';
+import { craftNavColor, isCraft, renderCraftKey, renderCraftPreview } from './craftKey';
 import {
   MechKeyKind,
   getMechPalette,
@@ -24,9 +25,9 @@ import {
 } from './patterns';
 
 /**
- * Teclas con forma propia. Hay dos técnicas y este archivo elige entre ellas: los
- * teclados mecánicos pintan la tecla completa (ver mechKey.ts) y la Serie Mexicana
- * usa lo que sigue. Cada tecla exporta una plantilla:
+ * Teclas con forma propia. Este archivo elige la técnica: los teclados mecánicos
+ * (mechKey.ts) y las artesanías (craftKey.ts) pintan la tecla completa, y Papel
+ * picado usa lo que sigue. Cada tecla exporta una plantilla:
  * negra por fuera, calada en los huecos y transparente donde hay papel. El color
  * llega del bg_texture.png, que lleva una franja por fila, porque el CSS de
  * Gboard no distingue filas. Así la forma sigue a la tecla real en ?123.
@@ -90,7 +91,7 @@ export function getKeyArt(texture: ThemeTextureConfig): ThemePatternConfig | nul
   const { enabled, pattern } = texture;
   return enabled &&
     isKnownPattern(pattern) &&
-    (pattern.id === 'papelpicado' || pattern.id === 'mecanico')
+    (pattern.id === 'papelpicado' || pattern.id === 'mecanico' || isCraft(pattern.id))
     ? pattern
     : null;
 }
@@ -218,6 +219,15 @@ export function renderKeyArtFiles(
       }))
     );
   }
+  const art = getKeyArt(config.texture);
+  if (art && isCraft(art.id)) {
+    return KEY_ART_KINDS.flatMap((kind) =>
+      [false, true].map((pressed) => ({
+        name: keyArtFileName(kind, pressed),
+        canvas: renderCraftKey(config.colors, art, kind, pressed),
+      }))
+    );
+  }
   return KEY_ART_KINDS.flatMap((kind) =>
     [false, true].map((pressed) => {
       const [canvas, ctx] = createCanvas(...SHEETS[kind].image);
@@ -238,6 +248,15 @@ function cachedPreview(id: string, render: () => HTMLCanvasElement): HTMLCanvasE
   if (previewCache.size > 200) previewCache.clear();
   previewCache.set(id, canvas);
   return canvas;
+}
+
+/** El fondo completo, para recortar de él en las vistas previas. */
+function renderBackdrop(art: ThemePatternConfig): HTMLCanvasElement {
+  return cachedPreview(`fondo ${art.id} ${art.colors.join()}`, () => {
+    const [canvas, ctx] = createCanvas(PATTERN_SIZE, PATTERN_SIZE);
+    if (ctx) drawPattern(ctx, art);
+    return canvas;
+  });
 }
 
 /**
@@ -267,6 +286,17 @@ export function renderKeyArtPreview(
       () => renderMechKeyPreview(mech, kind, pressed)
     );
   }
+  if (isCraft(art.id)) {
+    const { color_key_bg, color_key_pressed, color_key_action, color_accent, color_base_bg } =
+      config.colors;
+    const colors = [color_key_bg, color_key_pressed, color_key_action, color_accent, color_base_bg]
+      .map((token) => token.hex)
+      .concat(art.colors)
+      .join();
+    return cachedPreview(`${art.id} ${kind} ${row} ${pressed} ${colors}`, () =>
+      renderCraftPreview(config.colors, art, kind, row, pressed, () => renderBackdrop(art))
+    );
+  }
   // La coma y el punto enseñan la hoja central, igual a una tecla de letras.
   const shape: KeyArtKind = kind === 'coma' ? 'tecla' : kind;
   const paper = normalizeHex6(
@@ -294,7 +324,9 @@ function toCachedUrl(canvas: HTMLCanvasElement): string {
 /** Color liso de la barra de navegación: el de la guirnalda o el de la carcasa. */
 export function getKeyArtNavColor(config: ThemeConfig): string {
   const mech = getMech(config);
-  return mech ? mech.carcasa : shadedPaper(config.texture.pattern!.colors[2]);
+  if (mech) return mech.carcasa;
+  const art = config.texture.pattern!;
+  return isCraft(art.id) ? craftNavColor(art) : shadedPaper(art.colors[2]);
 }
 
 /** Fondo detrás de las teclas en las vistas previas, o null si es el del tema. */
@@ -316,14 +348,10 @@ export function renderGarlandPreview(config: ThemeConfig): HTMLCanvasElement | n
       renderMechBar(mech)
     );
   }
-  return cachedPreview(`guirnalda ${art.colors.join()}`, () => {
+  return cachedPreview(`guirnalda ${art.id} ${art.colors.join()}`, () => {
     const height = GARLAND.bottom - GARLAND.top;
-    const [full, fullCtx] = createCanvas(PATTERN_SIZE, PATTERN_SIZE);
     const [canvas, ctx] = createCanvas(PATTERN_SIZE, height);
-    if (fullCtx && ctx) {
-      drawPattern(fullCtx, art);
-      ctx.drawImage(full, 0, -GARLAND.top);
-    }
+    ctx?.drawImage(renderBackdrop(art), 0, -GARLAND.top);
     return canvas;
   });
 }

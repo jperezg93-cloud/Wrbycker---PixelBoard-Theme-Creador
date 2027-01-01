@@ -63,8 +63,8 @@ function exclusive(spec: ExclusiveSpec): ThemePreset {
 }
 
 /**
- * 21 temas con dibujo propio: 15 de autor, 5 en pastel neón y Papel picado, el
- * primero de la Serie Mexicana, que además dibuja cada tecla (ver keyArt.ts).
+ * 25 temas con dibujo propio: 15 de autor, 5 en pastel neón y los 5 últimos, que
+ * además dibujan cada tecla (ver keyArt.ts y craftKey.ts).
  */
 export const EXCLUSIVE_PRESETS: ThemePreset[] = [
   exclusive({
@@ -479,6 +479,86 @@ export const EXCLUSIVE_PRESETS: ThemePreset[] = [
     pattern: {
       id: 'papelpicado',
       colors: ['#00B5AD', '#FFA10A', '#E4007C'],
+    },
+  }),
+  exclusive({
+    id: 'barro-negro-oaxaca',
+    name: 'Barro negro de Oaxaca',
+    subtitle: 'Serie Mexicana 2: barro bruñido y calado',
+    light: false,
+    base: '#0A0A0C',
+    bar: '#26282D',
+    key: makeToken('#2C2E34', 100),
+    pressed: '#4A4E57',
+    action: makeToken('#1F2126', 100),
+    accent: '#C4C8D0',
+    popup: '#3A3D45',
+    panel: '#141519',
+    text: '#F3EEE6',
+    textSec: '#C9C4BB',
+    pattern: {
+      id: 'barrooaxaca',
+      colors: ['#0A0A0C', '#33363D', '#A9AFBA'],
+    },
+  }),
+  exclusive({
+    id: 'chaquira-huichola',
+    name: 'Chaquira huichola',
+    subtitle: 'Serie Mexicana 3: cada tecla, cuenta por cuenta',
+    light: false,
+    base: '#12143A',
+    bar: '#12143A',
+    key: makeToken('#1B1E52', 100),
+    pressed: '#0C6B78',
+    action: makeToken('#2B1450', 100),
+    accent: '#D42039',
+    popup: '#2B2F75',
+    panel: '#0E1030',
+    text: '#FFF8E7',
+    textSec: '#D5D2E8',
+    pattern: {
+      id: 'chaquira',
+      colors: ['#12143A', '#E8263F', '#FFD21F', '#12C2C9', '#FF7A1A', '#3DBB4B', '#FFF8E7'],
+    },
+  }),
+  exclusive({
+    id: 'alebrijes',
+    name: 'Alebrijes',
+    subtitle: 'Criaturas con orejas, alas y una víbora de espacio',
+    light: false,
+    base: '#150A26',
+    bar: '#2A0F4A',
+    key: makeToken('#22103D', 100),
+    pressed: '#5A1E8C',
+    action: makeToken('#22103D', 100),
+    accent: '#FF7A1F',
+    popup: '#3A1A66',
+    panel: '#1A0C30',
+    text: '#FFF6E0',
+    textSec: '#DCCBEF',
+    pattern: {
+      id: 'alebrijes',
+      colors: ['#FF2E74', '#FFC814', '#00BFA8', '#FF7A1F', '#8B3DFF', '#8FD14F', '#FFF6E0', '#150A26'],
+    },
+  }),
+  exclusive({
+    id: 'maicitos',
+    name: 'Maicitos',
+    subtitle: 'Granos con cara que revientan en palomita',
+    light: true,
+    base: '#CFE29A',
+    bar: '#CFE29A',
+    key: makeToken('#FFCB2E', 100),
+    pressed: '#FFF3D0',
+    action: makeToken('#FFF0C2', 100),
+    accent: '#C4311D',
+    popup: '#FFE08A',
+    panel: '#E6F0C4',
+    text: '#3A1E00',
+    textSec: '#5C3A10',
+    pattern: {
+      id: 'maicitos',
+      colors: ['#CFE29A', '#BDD47F', '#7FA83A', '#5A3200', '#FF8A7A'],
     },
   }),
 ];

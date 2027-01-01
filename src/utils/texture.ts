@@ -1,5 +1,6 @@
 import { ThemeColors, ThemeConfig, ThemeTextureConfig } from '../types/theme';
 import { clamp, getContrastRatio, getReadableOnColor, hexToRgb } from './color';
+import { isCraft } from './craftKey';
 import { drawMechBackdrop, getMechPalette } from './mechKey';
 import { PATTERN_SIZE, drawPattern, isKnownPattern } from './patterns';
 
@@ -155,8 +156,8 @@ export function renderBgTextureCanvas(
         drawMechBackdrop(ctx, getMechPalette(header.colors, pattern), samples);
         ctx.restore();
       }
-      // La guirnalda ya trae su zona oscura detrás de las sugerencias.
-    } else if (header && pattern.id !== 'papelpicado') {
+      // Papel picado y las artesanías ya dibujan su barra de sugerencias.
+    } else if (header && pattern.id !== 'papelpicado' && !isCraft(pattern.id)) {
       softenHeader(ctx, TEXTURE_WIDTH, header, [config.topColor, ...pattern.colors]);
     }
   }

@@ -17,7 +17,7 @@ Los temas son para el mod PixelBoard, así que necesitas tenerlo instalado.
 
 ## Qué incluye
 
-- **Galería de 96 temas**: es la pantalla de inicio. Son 50 estándar, 15 Premium, 21 Exclusivos con dibujo propio y 10 Mecánicos, con teclas en relieve y luz en los huecos. Papel picado, el primero de la Serie Mexicana, dibuja además cada tecla.
+- **Galería de 100 temas**: es la pantalla de inicio. Son 50 estándar, 15 Premium, 25 Exclusivos con dibujo propio y 10 Mecánicos, con teclas en relieve y luz en los huecos. La Serie Mexicana (Papel picado, Barro negro de Oaxaca y Chaquira huichola), Alebrijes y Maicitos dibujan además cada tecla.
 - **Paletas**: genera una paleta completa desde un color o una imagen.
 - **Vista previa del teclado**: ajusta colores, bordes, forma de teclas y transparencia antes de exportar.
 - **Exportación**: temas individuales en `.zip` y colecciones en `.pack`, con edición CSS.

@@ -1,5 +1,6 @@
 import { ThemePatternConfig, ThemePatternId } from '../types/theme';
 import { hexToRgb, normalizeHex6 } from './color';
+import { CRAFT_IDS, CraftId, craftInkCount, drawCraftBackdrop } from './craftKey';
 import { isMechColorCount } from './mechKey';
 
 /**
@@ -1010,7 +1011,19 @@ const papelpicado: Draw = (ctx, W, H, c) => {
 /** Los dibujos llevan un número fijo de colores; `mecanico` admite una luz o varias. */
 type InkCount = number | ((count: number) => boolean);
 
-const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: InkCount }> = {
+interface PatternSpec {
+  draw: Draw;
+  inks: InkCount;
+}
+
+const CRAFTS = Object.fromEntries(
+  CRAFT_IDS.map((id): [CraftId, PatternSpec] => [
+    id,
+    { draw: (ctx, _w, _h, colors) => drawCraftBackdrop(id, ctx, colors), inks: craftInkCount(id) },
+  ])
+) as Record<CraftId, PatternSpec>;
+
+const PATTERNS: Record<ThemePatternId, PatternSpec> = {
   tinta: { draw: tinta, inks: 4 },
   esquirlas: { draw: esquirlas, inks: 5 },
   plancton: { draw: plancton, inks: 3 },
@@ -1032,6 +1045,7 @@ const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: InkCount }> = {
   formas: { draw: formas, inks: 4 },
   abanicos: { draw: abanicos, inks: 4 },
   papelpicado: { draw: papelpicado, inks: 3 },
+  ...CRAFTS,
   // Su fondo depende también de los colores del tema: lo pinta texture.ts.
   mecanico: { draw: () => {}, inks: isMechColorCount },
 };

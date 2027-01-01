@@ -57,6 +57,10 @@ export type ThemePatternId =
   | 'formas'
   | 'abanicos'
   | 'papelpicado'
+  | 'barrooaxaca'
+  | 'chaquira'
+  | 'alebrijes'
+  | 'maicitos'
   | 'mecanico';
 
 export interface ThemePatternConfig {
