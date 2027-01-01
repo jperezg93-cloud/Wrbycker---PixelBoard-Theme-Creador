@@ -284,7 +284,7 @@ export async function generateShowcaseCardBlob(
   ) => {
     if (keyArt) {
       const paper = keyArtPaper(config, keyArt, kind, row);
-      ctx.drawImage(renderKeyArtPreview(kind, paper, pressed, kind === 'mod' && row === 4), x, y, w, h);
+      ctx.drawImage(renderKeyArtPreview(kind, paper, pressed), x, y, w, h);
     } else {
       roundRect(ctx, x, y, w, h, radius);
       ctx.fillStyle = bg;

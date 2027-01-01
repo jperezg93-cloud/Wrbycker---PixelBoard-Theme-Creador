@@ -11,8 +11,6 @@ import {
   isKnownPattern,
   scallopedSheet,
   shadedPaper,
-  softPanelAlpha,
-  softPanels,
 } from './patterns';
 
 /**
@@ -38,15 +36,39 @@ interface Sheet {
  * Gboard escala la imagen hasta cubrir la tecla y recorta lo que sobra. Letras y
  * espacio son más altas que cualquier tecla: siempre se ajustan al ancho y el
  * papel no cambia de tamaño. `mod` sirve a Shift, borrar y ?123 (151 px) y a la
- * coma y el punto (102 px); con 140 de alto conserva el dentado en todas.
- * Los lados de la coma y el punto los termina el fondo (ver papelpicado).
+ * coma y el punto (102 px): es una hoja como la de las letras con un listón a cada
+ * lado, y el recorte de la coma y el punto cae en el hueco entre hoja y listón.
  */
 const SHEETS: Record<KeyArtKind, Sheet> = {
   tecla: { image: [102, 216], paper: [92, 108] },
-  mod: { image: [153, 140], paper: [120, 108] },
+  mod: { image: [153, 140], paper: [124, 108] },
   espacio: { image: [408, 216], paper: [396, 108] },
   enter: { image: [153, 133], paper: [142, 110] },
 };
+
+/** Ancho de la hoja central de `mod`, igual al de una tecla de letras. */
+const MOD_SHEET = 92;
+/** Listones de `mod`: ancho y número de ondas. */
+const RIBBON = 11;
+const RIBBON_BEADS = 9;
+
+/** Hoja de papel de cada tecla, centrada en (0, 0). */
+function sheetPath(kind: KeyArtKind): Path2D {
+  const [w, h] = SHEETS[kind].paper;
+  if (kind !== 'mod') return scallopedSheet(0, 0, w, h);
+  const path = scallopedSheet(0, 0, MOD_SHEET, h);
+  const rx = RIBBON / 2;
+  const ry = h / RIBBON_BEADS / 2;
+  for (const x of [rx - w / 2, w / 2 - rx]) {
+    path.rect(x - 2.5, ry - h / 2, 5, h - ry * 2);
+    for (let i = 0; i < RIBBON_BEADS; i++) {
+      const y = ry * (2 * i + 1) - h / 2;
+      path.moveTo(x + rx, y);
+      path.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    }
+  }
+  return path;
+}
 
 const KEY_ART_KINDS = Object.keys(SHEETS) as KeyArtKind[];
 
@@ -68,16 +90,15 @@ function cutouts(kind: KeyArtKind, w: number, h: number): Path2D {
   const R = w / 2;
   const B = h / 2;
   if (kind === 'tecla' || kind === 'mod') {
-    // `mod` repite la tecla de letras y suma una columna de huecos por lado.
-    const [r, b] = kind === 'mod' ? [48, B] : [R, B];
-    mirror(r - 13.5, b - 14, (x, y) => cut.diamond(path, x, y, 6.5, 7.5));
-    mirror(r - 26, b - 9, (x, y) => cut.hole(path, x, y, 2.8));
-    mirror(r - 8.5, b - 28, (x, y) => cut.hole(path, x, y, 2.8));
-    mirror(0, b - 9.5, (x, y) => cut.diamond(path, x, y, 8, 4));
+    const r = MOD_SHEET / 2;
+    mirror(r - 13.5, B - 14, (x, y) => cut.diamond(path, x, y, 6.5, 7.5));
+    mirror(r - 26, B - 9, (x, y) => cut.hole(path, x, y, 2.8));
+    mirror(r - 8.5, B - 28, (x, y) => cut.hole(path, x, y, 2.8));
+    mirror(0, B - 9.5, (x, y) => cut.diamond(path, x, y, 8, 4));
     if (kind === 'tecla') mirror(r - 7.5, 0, (x, y) => cut.diamond(path, x, y, 3.2, 8));
     else {
-      mirror(R - 9, b - 24, (x, y) => cut.diamond(path, x, y, 5, 8));
-      mirror(R - 8, b - 9, (x, y) => cut.hole(path, x, y, 2.8));
+      const step = h / RIBBON_BEADS;
+      for (const i of [0, 2, 4]) mirror(R - RIBBON / 2, i * step, (x, y) => cut.hole(path, x, y, 2.5));
     }
   } else if (kind === 'espacio') {
     const step = (w - 20) / 6;
@@ -109,8 +130,7 @@ function drawKeyArt(
   ctx: Ctx,
   kind: KeyArtKind,
   pressed: boolean,
-  paper: string | null,
-  plate = false
+  paper: string | null
 ): void {
   const { width, height } = ctx.canvas;
   const [w, h] = SHEETS[kind].paper;
@@ -118,7 +138,7 @@ function drawKeyArt(
   ctx.fillRect(0, 0, width, height);
   ctx.save();
   ctx.translate(width / 2, height / 2);
-  const sheet = scallopedSheet(0, 0, w, h);
+  const sheet = sheetPath(kind);
   if (paper) {
     ctx.fillStyle = paper;
     ctx.fill(sheet);
@@ -128,12 +148,16 @@ function drawKeyArt(
     ctx.globalCompositeOperation = 'source-over';
   }
   const shade = pressed ? CENTER_PRESSED : PAPER_SHADE;
-  if (kind === 'mod' && !plate) {
-    ctx.fillStyle = `rgba(0, 0, 0, ${softPanelAlpha(shade)})`;
-    for (const panel of softPanels(0, 0)) ctx.fill(panel);
-  } else if (kind === 'tecla' || kind === 'mod') {
+  if (kind === 'tecla') {
     ctx.fillStyle = `rgba(0, 0, 0, ${shade})`;
-    ctx.fill(plate ? centerPanel(0, 0, 52, 41, 6) : centerPanel(0, 0, 34, 39, 2.8));
+    ctx.fill(centerPanel(0, 0, 34, 39, 2.8));
+  } else if (kind === 'mod') {
+    // Más amplio que en las letras: «?123» ocupa toda la hoja y Gboard baja la coma.
+    ctx.save();
+    ctx.clip(scallopedSheet(0, 0, MOD_SHEET, h));
+    ctx.fillStyle = `rgba(0, 0, 0, ${shade})`;
+    ctx.fill(centerPanel(0, 0, 50, 41.5, 3));
+    ctx.restore();
   } else if (pressed) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.fill(sheet);
@@ -180,15 +204,14 @@ const previewCache = new Map<string, HTMLCanvasElement>();
 export function renderKeyArtPreview(
   kind: KeyArtKind,
   paper: string,
-  pressed = false,
-  plate = false
+  pressed = false
 ): HTMLCanvasElement {
-  const id = `${kind} ${paper} ${pressed} ${plate}`;
+  const id = `${kind} ${paper} ${pressed}`;
   const cached = previewCache.get(id);
   if (cached) return cached;
   const [w, h] = SHEETS[kind].paper;
   const [canvas, ctx] = createCanvas(w + 2, h + 2);
-  if (ctx) drawKeyArt(ctx, kind, pressed, normalizeHex6(paper), plate);
+  if (ctx) drawKeyArt(ctx, kind, pressed, normalizeHex6(paper));
   if (previewCache.size > 200) previewCache.clear();
   previewCache.set(id, canvas);
   return canvas;
@@ -251,8 +274,7 @@ export function getKeyArtStyle(
   const canvas = renderKeyArtPreview(
     kind,
     keyArtPaper(config, art, kind, row),
-    pressed,
-    kind === 'mod' && row === 4
+    pressed
   );
   return {
     backgroundColor: 'transparent',

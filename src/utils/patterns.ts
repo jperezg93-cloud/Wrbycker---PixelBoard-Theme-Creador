@@ -912,24 +912,6 @@ export function centerPanel(
   return path;
 }
 
-const PANEL_LAYERS = 4;
-
-/**
- * Centro de las teclas de función: paneles encajados que juntos dan `PAPER_SHADE`.
- * El borde se difumina en 4 px porque en ?123, la coma y el punto lo completa el
- * fondo: con un borde nítido, un solo píxel de desfase se ve como doble contorno.
- */
-export function softPanels(cx: number, cy: number, scale = 1): Path2D[] {
-  return Array.from({ length: PANEL_LAYERS }, (_, i) =>
-    centerPanel(cx, cy, (35 + i) * scale, (37.5 + i) * scale, 2.8)
-  );
-}
-
-/** Alfa de cada panel de `softPanels` para que la suma dé `shade`. */
-export function softPanelAlpha(shade: number): number {
-  return 1 - (1 - shade) ** (1 / PANEL_LAYERS);
-}
-
 /** Zona de las sugerencias en el lienzo de papelpicado, en px de un Moto G85. */
 export const GARLAND = { top: 308, bottom: 433 };
 
@@ -996,44 +978,24 @@ const papelpicado: Draw = (ctx, W, H, c) => {
     box(c[i % c.length], L, rows[i], R - L, rows[i + 1] - rows[i]);
     if (i < 2) bumps(L, R, rows[i + 1], 88, 4);
   }
-  const columns = [132, 233, 335, 437, 539, 641, 743, 845, 947];
-  for (const x of columns) box(black, x - 4, 433, 8, 336);
-  for (const x of [182, 284, 386, 488, 590, 692, 794, 896]) box(black, x - 4, 813, 8, 122);
-
-  // Fila inferior: está en el mismo sitio en letras y en ?123, así que aquí se
-  // termina lo que no cabe en la plantilla que comparten las teclas de función.
-  const bottom = c[4 % c.length];
-  const middle = 1009;
-  box(black, 178, 945, 110, 135);
-  box(black, 790, 945, 110, 135);
-  ctx.fillStyle = bottom;
-  // Gboard pinta el fondo cerca de un píxel a la izquierda de la tecla y medio arriba.
-  ctx.save();
-  ctx.translate(0.9, 0.5);
-  for (const cx of [233, 845]) ctx.fill(scallopedSheet(cx, middle, 97, 122));
-  // El fondo oscurece solo lo que le falta al centro de la plantilla: a los lados
-  // en «?123» y «ABC», que son anchos, y abajo en la coma y el punto. Gboard amplía
-  // la plantilla de 140 px de alto a los 142 de esta fila.
-  const scale = 142 / 140;
-  const finish = (cx: number, full: (layer: number) => Path2D) => {
-    softPanels(cx, middle, scale).forEach((panel, i) => {
-      const outside = new Path2D();
-      outside.rect(0, 0, W, H);
-      outside.addPath(panel);
-      ctx.save();
-      ctx.clip(outside, 'evenodd');
-      ctx.fill(full(i));
-      ctx.restore();
-    });
+  // Gboard enseña este fondo completo detrás de su menú de accesos, así que va como
+  // papel calado. Los huecos caen donde la plantilla siempre tapa: entre columnas.
+  const slits = new Path2D();
+  const column = (xs: number[], y0: number, y1: number) => {
+    for (const x of xs) {
+      for (let y = y0, i = 0; y <= y1; y += 21, i++) {
+        if (i % 2) cut.hole(slits, x, y, 3);
+        else cut.diamond(slits, x, y, 4, 9);
+      }
+    }
   };
-  ctx.fillStyle = `rgba(0, 0, 0, ${softPanelAlpha(PAPER_SHADE)})`;
-  const wide = centerPanel(106.5, middle, 53, 41, 6);
-  finish(106.5, () => wide);
-  for (const cx of [233, 845]) {
-    const lower = softPanels(cx, middle + 6, scale);
-    finish(cx, (i) => lower[i]);
-  }
-  ctx.restore();
+  column([132, 233, 335, 437, 539, 641, 743, 845, 947], 454, 496);
+  column([132, 233, 335, 437, 539, 641, 743, 845, 947], 600, 642);
+  column([132, 233, 335, 437, 539, 641, 743, 845, 947], 722, 764);
+  column([182, 284, 386, 488, 590, 692, 794, 896], 849, 891);
+  column([182, 284, 386, 794, 896], 988, 1030);
+  ctx.fillStyle = black;
+  ctx.fill(slits);
 
   // Gboard toma de este punto el color de las esquinas detrás de la app y de los
   // botones redondos. En letras queda tapado por el margen entre dos filas.
