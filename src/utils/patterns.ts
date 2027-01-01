@@ -820,6 +820,192 @@ const abanicos: Draw = (ctx, W, H, c) => {
   }
 };
 
+/** Medios círculos por todo el borde, con uno en cada esquina. */
+export function scallopedSheet(cx: number, cy: number, w: number, h: number): Path2D {
+  const nx = Math.max(3, Math.round(w / 11.5));
+  const ny = Math.max(3, Math.round(h / 12));
+  const sx = w / nx;
+  const sy = h / ny;
+  const left = cx - w / 2;
+  const top = cy - h / 2;
+  const path = new Path2D();
+  path.rect(left + sx / 2, top + sy / 2, w - sx, h - sy);
+  const bump = (x: number, y: number) => {
+    path.moveTo(x + sx / 2, y);
+    path.ellipse(x, y, sx / 2, sy / 2, 0, 0, Math.PI * 2);
+  };
+  for (let i = 0; i < nx; i++) {
+    const x = left + sx * (i + 0.5);
+    bump(x, top + sy / 2);
+    bump(x, top + h - sy / 2);
+  }
+  for (let i = 1; i < ny - 1; i++) {
+    const y = top + sy * (i + 0.5);
+    bump(left + sx / 2, y);
+    bump(left + w - sx / 2, y);
+  }
+  return path;
+}
+
+/** Alfa del negro que oscurece el papel donde va texto en blanco hueso. */
+export const PAPER_SHADE = 0.58;
+
+/** El mismo papel, oscurecido como el centro de las teclas. */
+export function shadedPaper(hex: string, shade = PAPER_SHADE): string {
+  const { r, g, b } = hexToRgb(hex);
+  return (
+    '#' +
+    [r, g, b]
+      .map((v) => Math.round(v * (1 - shade)).toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
+
+/** Papel de la guirnalda: más vivo que el centro de las teclas, sin perder lectura. */
+export function garlandPaper(colors: string[]): string {
+  return shadedPaper(colors[2], 0.24);
+}
+
+function diamond(path: Path2D, x: number, y: number, rx: number, ry: number): void {
+  path.moveTo(x, y - ry);
+  path.lineTo(x + rx, y);
+  path.lineTo(x, y + ry);
+  path.lineTo(x - rx, y);
+  path.closePath();
+}
+
+function hole(path: Path2D, x: number, y: number, r: number): void {
+  path.moveTo(x + r, y);
+  path.arc(x, y, r, 0, TAU);
+}
+
+function cutFlower(path: Path2D, x: number, y: number, r: number): void {
+  hole(path, x, y, r * 0.2);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const px = x + Math.cos(a) * r * 0.66;
+    const py = y + Math.sin(a) * r * 0.66;
+    path.moveTo(px + Math.cos(a) * r * 0.34, py + Math.sin(a) * r * 0.34);
+    path.ellipse(px, py, r * 0.34, r * 0.17, a, 0, TAU);
+  }
+}
+
+/** Huecos con los que se cala el papel. */
+export const cut = { diamond, hole, flower: cutFlower };
+
+/** Centro limpio detrás del carácter: una elipse cuadrada. */
+export function centerPanel(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  power: number
+): Path2D {
+  const path = new Path2D();
+  const soft = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / power);
+  for (let i = 0; i < 96; i++) {
+    const a = (i / 96) * TAU;
+    path.lineTo(cx + rx * soft(Math.cos(a)), cy + ry * soft(Math.sin(a)));
+  }
+  path.closePath();
+  return path;
+}
+
+/** Zona de las sugerencias en el lienzo de papelpicado, en px de un Moto G85. */
+export const GARLAND = { top: 308, bottom: 433 };
+
+/**
+ * Fondo de Papel picado (c: colores que se alternan desde la fila de números; el
+ * tercero es también el de la guirnalda). Lleva una franja por fila y el dentado
+ * lo pone la plantilla de cada tecla, en keyArt.ts. Medido en un Moto G85 con
+ * Gboard a 1080 px. Las franjas se meten unos px bajo el margen de las teclas:
+ * Gboard corre el fondo medio píxel y, al ras, asomarían como líneas.
+ */
+const papelpicado: Draw = (ctx, W, H, c) => {
+  const L = 33;
+  const R = 1047;
+  // En ?123 las filas caen a otra altura. Con hojas de 100 px de alto, 567 y 796
+  // separan colores sin cortar ninguna tecla ni ahí ni en letras; solo @ # $ cae
+  // entre dos franjas y sale a dos colores.
+  const rows = [437, 567.5, 684, 796, 939, 1067];
+  const black = '#000000';
+  const box = (color: string, x: number, y: number, w: number, h: number) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+  const bumps = (x0: number, x1: number, y: number, n: number, amp: number) => {
+    const step = (x1 - x0) / n;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x = x0 + step * (i + 0.5);
+      ctx.moveTo(x + step / 2, y);
+      ctx.ellipse(x, y, step / 2, amp, 0, 0, TAU);
+    }
+    ctx.fill();
+  };
+  box(black, 0, 0, W, H);
+
+  // Guirnalda: hoja calada detrás de iconos y sugerencias. Los iconos caen en los
+  // múltiplos impares de 108 y las flores, en los pares.
+  box(garlandPaper(c), 0, 0, W, 406);
+  box(c[2], 0, 405, W, 12);
+  bumps(0, W, 416, 20, 14);
+  const holes = new Path2D();
+  const mid = 356;
+  for (let i = 0; i <= 10; i += 2) cut.flower(holes, i * 108, mid, 36);
+  for (let i = 0; i < 10; i++) {
+    const x = 54 + i * 108;
+    cut.diamond(holes, x, mid, 5, 15);
+    for (const y of [mid - 34, mid + 34]) {
+      cut.diamond(holes, x, y, 9, 11);
+      for (const dx of [-20, 20]) cut.hole(holes, x + dx, y, 4);
+    }
+  }
+  for (let i = 1; i < 10; i += 2) {
+    for (const y of [mid - 38, mid + 38]) cut.diamond(holes, i * 108, y, 11, 5);
+  }
+  for (let i = 0; i < 20; i++) {
+    const x = 54 * (i + 0.5);
+    cut.diamond(holes, x, 416, 8, 8);
+    for (const dx of [-17, 17]) cut.hole(holes, x + dx, 412, 3);
+  }
+  ctx.fillStyle = black;
+  ctx.fill(holes);
+
+  // De abajo hacia arriba: cada hoja cae sobre la siguiente. El cambio que parte la
+  // fila @ # $ va ondulado, como una hoja encimada.
+  for (let i = rows.length - 2; i >= 0; i--) {
+    box(c[i % c.length], L, rows[i], R - L, rows[i + 1] - rows[i]);
+    if (i === 1) bumps(L, R, rows[i + 1], 88, 4);
+  }
+  // Gboard enseña este fondo completo detrás de su menú de accesos, así que va como
+  // papel calado. Los huecos caen donde la plantilla siempre tapa: entre columnas.
+  const slits = new Path2D();
+  const column = (xs: number[], y0: number, y1: number) => {
+    for (const x of xs) {
+      for (let y = y0, i = 0; y <= y1; y += 21, i++) {
+        if (i % 2) cut.hole(slits, x, y, 3);
+        else cut.diamond(slits, x, y, 4, 9);
+      }
+    }
+  };
+  const letters = [132, 233, 335, 437, 539, 641, 743, 845, 947];
+  for (const y of [481, 604, 714]) column(letters, y, y + 42);
+  column([182, 284, 386, 488, 590, 692, 794, 896], 846, 888);
+  column([182, 284, 386, 794, 896], 982, 1024);
+  ctx.fillStyle = black;
+  ctx.fill(slits);
+
+  // Gboard toma de este punto el color de las esquinas detrás de la app y de los
+  // botones redondos. En letras queda tapado por el margen entre dos filas.
+  // En ?123 queda detrás del hueco redondo de abajo a la izquierda del 6.
+  ctx.fillStyle = garlandPaper(c);
+  ctx.beginPath();
+  ctx.ellipse(562.5, 561.5, 4.5, 3.5, 0, 0, TAU);
+  ctx.fill();
+};
+
 const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {
   tinta: { draw: tinta, inks: 4 },
   esquirlas: { draw: esquirlas, inks: 5 },
@@ -841,6 +1027,7 @@ const PATTERNS: Record<ThemePatternId, { draw: Draw; inks: number }> = {
   ondas: { draw: ondas, inks: 4 },
   formas: { draw: formas, inks: 4 },
   abanicos: { draw: abanicos, inks: 4 },
+  papelpicado: { draw: papelpicado, inks: 3 },
 };
 
 export const PATTERN_SIZE = 1080;

@@ -1,5 +1,6 @@
 import { ThemeConfig } from '../types/theme';
 import { getReadableOnColor, tokenToCssRgba, tokenToHexLabel } from './color';
+import { KeyArtKind, getKeyArt, keyArtPaper, renderGarlandPreview, renderKeyArtPreview } from './keyArt';
 import { getPatternHeader, hasActivePattern, renderBgTextureCanvas } from './texture';
 
 function roundRect(
@@ -197,7 +198,9 @@ export async function generateShowcaseCardBlob(
 
   const patternHeader = getPatternHeader(config);
 
-  if (config.texture.enabled) {
+  // Con teclas dibujadas, el color de cada fila va en la tecla y no en el fondo.
+  const keyArt = getKeyArt(config.texture);
+  if (config.texture.enabled && !keyArt) {
     const texCanvas = renderBgTextureCanvas(
       config.texture,
       undefined,
@@ -236,6 +239,10 @@ export async function generateShowcaseCardBlob(
     ctx.fillRect(phoneX, kbY + barH - 1, phoneW, 1);
   }
 
+  if (keyArt) {
+    ctx.drawImage(renderGarlandPreview(keyArt), phoneX, kbY, phoneW, barH + 10);
+  }
+
   const headerText = patternHeader?.text ?? tokenToCssRgba(c.color_text);
   const headerSec = patternHeader?.text ?? tokenToCssRgba(c.color_text_sec);
   ctx.fillStyle = headerSec;
@@ -270,15 +277,23 @@ export async function generateShowcaseCardBlob(
     label: string,
     bg: string,
     fg: string,
-    radius = keyR
+    kind: KeyArtKind,
+    row: number,
+    radius = keyR,
+    pressed = false
   ) => {
-    roundRect(ctx, x, y, w, h, radius);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    if (showBorders && borderW > 0) {
-      ctx.strokeStyle = tokenToCssRgba(c.color_border);
-      ctx.lineWidth = borderW;
-      ctx.stroke();
+    if (keyArt) {
+      const paper = keyArtPaper(config, keyArt, kind, row);
+      ctx.drawImage(renderKeyArtPreview(kind, paper, pressed), x, y, w, h);
+    } else {
+      roundRect(ctx, x, y, w, h, radius);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      if (showBorders && borderW > 0) {
+        ctx.strokeStyle = tokenToCssRgba(c.color_border);
+        ctx.lineWidth = borderW;
+        ctx.stroke();
+      }
     }
     ctx.fillStyle = fg;
     ctx.font = '500 22px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -306,7 +321,11 @@ export async function generateShowcaseCardBlob(
       keyH,
       k,
       isSamplePressed ? tokenToCssRgba(c.color_key_pressed) : tokenToCssRgba(c.color_key_bg),
-      tokenToCssRgba(c.color_text)
+      tokenToCssRgba(c.color_text),
+      'tecla',
+      1,
+      keyR,
+      isSamplePressed
     );
   });
 
@@ -314,7 +333,7 @@ export async function generateShowcaseCardBlob(
   const r2Y = startY + keyH + rowGap;
   row2.forEach((k, i) => {
     const kx = phoneX + padX + i * (w10 + keyGap);
-    drawKey(kx, r2Y, w10, keyH, k, tokenToCssRgba(c.color_key_bg), tokenToCssRgba(c.color_text));
+    drawKey(kx, r2Y, w10, keyH, k, tokenToCssRgba(c.color_key_bg), tokenToCssRgba(c.color_text), 'tecla', 2);
   });
 
   // Row 3
@@ -324,10 +343,10 @@ export async function generateShowcaseCardBlob(
   const w7 = (w7Area - keyGap * 6) / 7;
   const actionR = config.keyShape === 'expressive' ? 31 : keyR;
 
-  drawKey(phoneX + padX, r3Y, sideW, keyH, '⇧', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), actionR);
+  drawKey(phoneX + padX, r3Y, sideW, keyH, '⇧', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'mod', 3, actionR);
   row3.forEach((k, i) => {
     const kx = phoneX + padX + sideW + keyGap + i * (w7 + keyGap);
-    drawKey(kx, r3Y, w7, keyH, k, tokenToCssRgba(c.color_key_bg), tokenToCssRgba(c.color_text));
+    drawKey(kx, r3Y, w7, keyH, k, tokenToCssRgba(c.color_key_bg), tokenToCssRgba(c.color_text), 'tecla', 3);
   });
   drawKey(
     phoneX + phoneW - padX - sideW,
@@ -337,6 +356,8 @@ export async function generateShowcaseCardBlob(
     '⌫',
     tokenToCssRgba(c.color_key_action),
     tokenToCssRgba(c.color_text),
+    'mod',
+    3,
     actionR
   );
 
@@ -348,13 +369,13 @@ export async function generateShowcaseCardBlob(
   const spaceW = innerW - symW - enterW - smallW * 2 - keyGap * 4;
   let cx = phoneX + padX;
 
-  drawKey(cx, r4Y, symW, keyH, '?123', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), actionR);
+  drawKey(cx, r4Y, symW, keyH, '?123', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'mod', 4, actionR);
   cx += symW + keyGap;
-  drawKey(cx, r4Y, smallW, keyH, ',', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text));
+  drawKey(cx, r4Y, smallW, keyH, ',', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'tecla', 4);
   cx += smallW + keyGap;
-  drawKey(cx, r4Y, spaceW, keyH, 'Español', tokenToCssRgba(c.color_key_bg), tokenToCssRgba(c.color_text_sec));
+  drawKey(cx, r4Y, spaceW, keyH, keyArt ? '' : 'Español', tokenToCssRgba(c.color_key_bg), tokenToCssRgba(c.color_text_sec), 'espacio', 4);
   cx += spaceW + keyGap;
-  drawKey(cx, r4Y, smallW, keyH, '.', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text));
+  drawKey(cx, r4Y, smallW, keyH, '.', tokenToCssRgba(c.color_key_action), tokenToCssRgba(c.color_text), 'tecla', 4);
   cx += smallW + keyGap;
   drawKey(
     cx,
@@ -364,6 +385,8 @@ export async function generateShowcaseCardBlob(
     '↵',
     tokenToCssRgba(c.color_accent),
     getReadableOnColor(c.color_accent.hex),
+    'enter',
+    4,
     actionR
   );
 

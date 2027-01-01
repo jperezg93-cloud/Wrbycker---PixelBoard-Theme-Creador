@@ -17,7 +17,7 @@ Los temas son para el mod PixelBoard, así que necesitas tenerlo instalado.
 
 ## Qué incluye
 
-- **Galería de 85 temas**: es la pantalla de inicio. Son 50 estándar, 15 Premium y 20 Exclusivos, estos últimos con dibujo de fondo propio.
+- **Galería de 86 temas**: es la pantalla de inicio. Son 50 estándar, 15 Premium y 21 Exclusivos, estos últimos con dibujo de fondo propio. Papel picado, el primero de la Serie Mexicana, dibuja además cada tecla.
 - **Paletas**: genera una paleta completa desde un color o una imagen.
 - **Vista previa del teclado**: ajusta colores, bordes, forma de teclas y transparencia antes de exportar.
 - **Exportación**: temas individuales en `.zip` y colecciones en `.pack`, con edición CSS.

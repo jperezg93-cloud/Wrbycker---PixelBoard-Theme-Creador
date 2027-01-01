@@ -143,7 +143,8 @@ export function renderBgTextureCanvas(
 
   if (pattern) {
     drawPattern(ctx, pattern);
-    if (header) {
+    // La guirnalda ya trae su zona oscura detrás de las sugerencias.
+    if (header && pattern.id !== 'papelpicado') {
       softenHeader(ctx, TEXTURE_WIDTH, header, [config.topColor, ...pattern.colors]);
     }
   }
@@ -204,21 +205,30 @@ export function generateBgTextureDataUrl(
   return canvas.toDataURL('image/png');
 }
 
-export function generateBgTextureBlob(
-  config: ThemeTextureConfig,
-  header?: PatternHeader
+export function canvasToPngBlob(
+  canvas: HTMLCanvasElement,
+  name: string
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    const canvas = renderBgTextureCanvas(config, PATTERN_SIZE, header);
     canvas.toBlob(
       (blob) => {
         if (blob) resolve(blob);
-        else reject(new Error('No se pudo generar bg_texture.png'));
+        else reject(new Error(`No se pudo generar ${name}`));
       },
       'image/png',
       1.0
     );
   });
+}
+
+export function generateBgTextureBlob(
+  config: ThemeTextureConfig,
+  header?: PatternHeader
+): Promise<Blob> {
+  return canvasToPngBlob(
+    renderBgTextureCanvas(config, PATTERN_SIZE, header),
+    'bg_texture.png'
+  );
 }
 
 /** Colocación CSS equivalente a la de Gboard: a lo ancho y alineada abajo. */
