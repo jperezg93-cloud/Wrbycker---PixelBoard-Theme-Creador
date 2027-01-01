@@ -91,6 +91,20 @@ const CLIPBOARD_ITEMS = [
 
 const DEFAULT_WALLPAPER = './wallpapers/aurora.jpg';
 
+/** Las teclas con dibujo no se escalan: Gboard las pinta a tamaño nativo. */
+export const ScreenSizeNotice: React.FC<{ config: ThemeConfig; className?: string }> = ({
+  config,
+  className = '',
+}) =>
+  getKeyArt(config.texture) && (
+    <p
+      className={`rounded-2xl border border-[#9B75EF]/40 px-4 py-3 text-sm text-[#FDFDFD]/80 ${className}`}
+    >
+      Hecho para pantallas de 1080 px de ancho. Si la tuya es distinta, las teclas
+      pueden verse cortadas o muy separadas.
+    </p>
+  );
+
 /**
  * Compact live keyboard preview card for mobile Presets and Diseño tabs.
  */
@@ -541,6 +555,7 @@ export const KeyboardSimulator: React.FC<KeyboardSimulatorProps> = ({
             Bordes: {effectiveBorders ? 'Sí' : 'No'}
           </button>
         </div>
+        <ScreenSizeNotice config={config} />
       </div>
 
       {/* Android Phone Preview Frame */}

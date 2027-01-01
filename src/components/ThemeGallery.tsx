@@ -3,7 +3,7 @@ import { ArrowRight, Download, Package, Palette, X } from 'lucide-react';
 import { PRESET_CATEGORIES, THEME_PRESETS } from '../data/presets';
 import { PresetCategory, ThemePreset } from '../types/theme';
 import { generateBgTextureDataUrl, getPatternHeader } from '../utils/texture';
-import { CompactKeyboardPreview } from './KeyboardSimulator';
+import { CompactKeyboardPreview, ScreenSizeNotice } from './KeyboardSimulator';
 import { CATEGORY_LABELS, MiniKeyboardThumb, getPresetBadge } from './PresetRail';
 
 type GalleryFilter = PresetCategory | 'Oscuros' | 'Claros';
@@ -275,6 +275,7 @@ const PreviewSheet: React.FC<{
           config={preset.config}
           texturePreviewUrl={textureUrl}
         />
+        <ScreenSizeNotice config={preset.config} className="mt-3" />
 
         {draftName && (
           <p className="mt-3 text-sm text-[#FDFDFD]/70">
