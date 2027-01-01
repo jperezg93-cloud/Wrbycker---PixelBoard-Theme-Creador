@@ -912,6 +912,24 @@ export function centerPanel(
   return path;
 }
 
+const PANEL_LAYERS = 4;
+
+/**
+ * Centro de las teclas de función: paneles encajados que juntos dan `PAPER_SHADE`.
+ * El borde se difumina en 4 px porque en ?123, la coma y el punto lo completa el
+ * fondo: con un borde nítido, un solo píxel de desfase se ve como doble contorno.
+ */
+export function softPanels(cx: number, cy: number, scale = 1): Path2D[] {
+  return Array.from({ length: PANEL_LAYERS }, (_, i) =>
+    centerPanel(cx, cy, (35 + i) * scale, (37.5 + i) * scale, 2.8)
+  );
+}
+
+/** Alfa de cada panel de `softPanels` para que la suma dé `shade`. */
+export function softPanelAlpha(shade: number): number {
+  return 1 - (1 - shade) ** (1 / PANEL_LAYERS);
+}
+
 /** Zona de las sugerencias en el lienzo de papelpicado, en px de un Moto G85. */
 export const GARLAND = { top: 308, bottom: 433 };
 
@@ -925,7 +943,9 @@ export const GARLAND = { top: 308, bottom: 433 };
 const papelpicado: Draw = (ctx, W, H, c) => {
   const L = 33;
   const R = 1047;
-  const rows = [437, 555, 681, 809, 939, 1067];
+  // En ?123 las filas caen a otra altura: el 557 y el 800 van al límite de su
+  // margen para que 1-0 y * " ' casi no tomen color de la fila vecina.
+  const rows = [437, 557, 684, 800, 939, 1067];
   const black = '#000000';
   const box = (color: string, x: number, y: number, w: number, h: number) => {
     ctx.fillStyle = color;
@@ -970,11 +990,11 @@ const papelpicado: Draw = (ctx, W, H, c) => {
   ctx.fillStyle = black;
   ctx.fill(holes);
 
-  // De abajo hacia arriba: cada hoja cae sobre la siguiente. El cambio va
-  // ondulado porque en ?123, con cuatro filas, cae dentro de algunas teclas.
+  // De abajo hacia arriba: cada hoja cae sobre la siguiente. El cambio va ondulado
+  // donde en ?123 parte teclas; el de 800 va recto, al ras de * " '.
   for (let i = rows.length - 2; i >= 0; i--) {
     box(c[i % c.length], L, rows[i], R - L, rows[i + 1] - rows[i]);
-    if (i < rows.length - 2) bumps(L, R, rows[i + 1], 88, 5);
+    if (i < 2) bumps(L, R, rows[i + 1], 88, 4);
   }
   const columns = [132, 233, 335, 437, 539, 641, 743, 845, 947];
   for (const x of columns) box(black, x - 4, 433, 8, 336);
@@ -987,19 +1007,33 @@ const papelpicado: Draw = (ctx, W, H, c) => {
   box(black, 178, 945, 110, 135);
   box(black, 790, 945, 110, 135);
   ctx.fillStyle = bottom;
+  // Gboard pinta el fondo cerca de un píxel a la izquierda de la tecla y medio arriba.
+  ctx.save();
+  ctx.translate(0.9, 0.5);
   for (const cx of [233, 845]) ctx.fill(scallopedSheet(cx, middle, 97, 122));
-  // «?123» y «ABC» son más anchos que el centro de la plantilla: el fondo oscurece
-  // solo lo que falta alrededor, para que se vea una hoja pareja.
-  const wide = centerPanel(106.5, middle, 53, 39.5, 6);
-  wide.addPath(centerPanel(106.5, middle, 36, 39, 2.8));
-  ctx.fillStyle = shadedPaper(bottom);
-  ctx.fill(wide, 'evenodd');
-  // Gboard baja la coma y el punto: su centro oscuro llega un poco más abajo.
+  // El fondo oscurece solo lo que le falta al centro de la plantilla: a los lados
+  // en «?123» y «ABC», que son anchos, y abajo en la coma y el punto. Gboard amplía
+  // la plantilla de 140 px de alto a los 142 de esta fila.
+  const scale = 142 / 140;
+  const finish = (cx: number, full: (layer: number) => Path2D) => {
+    softPanels(cx, middle, scale).forEach((panel, i) => {
+      const outside = new Path2D();
+      outside.rect(0, 0, W, H);
+      outside.addPath(panel);
+      ctx.save();
+      ctx.clip(outside, 'evenodd');
+      ctx.fill(full(i));
+      ctx.restore();
+    });
+  };
+  ctx.fillStyle = `rgba(0, 0, 0, ${softPanelAlpha(PAPER_SHADE)})`;
+  const wide = centerPanel(106.5, middle, 53, 41, 6);
+  finish(106.5, () => wide);
   for (const cx of [233, 845]) {
-    const low = centerPanel(cx, middle + 3.5, 36.5, 43, 2.8);
-    low.addPath(centerPanel(cx, middle, 36.5, 39.5, 2.8));
-    ctx.fill(low, 'evenodd');
+    const lower = softPanels(cx, middle + 6, scale);
+    finish(cx, (i) => lower[i]);
   }
+  ctx.restore();
 
   // Gboard toma de este punto el color de las esquinas detrás de la app y de los
   // botones redondos. En letras queda tapado por el margen entre dos filas.

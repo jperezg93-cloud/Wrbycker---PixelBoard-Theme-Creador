@@ -11,6 +11,8 @@ import {
   isKnownPattern,
   scallopedSheet,
   shadedPaper,
+  softPanelAlpha,
+  softPanels,
 } from './patterns';
 
 /**
@@ -126,13 +128,12 @@ function drawKeyArt(
     ctx.globalCompositeOperation = 'source-over';
   }
   const shade = pressed ? CENTER_PRESSED : PAPER_SHADE;
-  if (kind === 'tecla' || kind === 'mod') {
+  if (kind === 'mod' && !plate) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${softPanelAlpha(shade)})`;
+    for (const panel of softPanels(0, 0)) ctx.fill(panel);
+  } else if (kind === 'tecla' || kind === 'mod') {
     ctx.fillStyle = `rgba(0, 0, 0, ${shade})`;
-    ctx.fill(
-      plate
-        ? centerPanel(0, 0, 52, 39, 6)
-        : centerPanel(0, 0, kind === 'mod' ? 36 : 34, 39, 2.8)
-    );
+    ctx.fill(plate ? centerPanel(0, 0, 52, 41, 6) : centerPanel(0, 0, 34, 39, 2.8));
   } else if (pressed) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.fill(sheet);
